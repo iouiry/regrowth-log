@@ -118,6 +118,9 @@ textarea { width: 100%; min-height: 70px; resize: vertical; padding: 10px; borde
 .savestate { font-size: .78rem; color: var(--muted); min-height: 1.2em; }
 
 /* week & bars */
+.seg { display: inline-flex; justify-self: start; border: 1px solid var(--line); border-radius: 10px; padding: 3px; gap: 3px; background: var(--surface-2); }
+.seg button { border: 0; background: transparent; border-radius: 7px; padding: 5px 12px; font-size: .82rem; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(0, 0, 0, .08); }
 .weekdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
 .wd { display: grid; justify-items: center; gap: 4px; font-size: .72rem; color: var(--muted); padding: 6px 0; border-radius: 10px; border: 1px solid transparent; background: none; }
 .wd.is-view { border-color: var(--line); background: var(--surface-2); }
@@ -270,6 +273,10 @@ textarea { width: 100%; min-height: 70px; resize: vertical; padding: 10px; borde
       <section class="panel">
         <div class="head"><h2>This week</h2><span class="label" id="week-range"></span></div>
         <div class="weekdays" id="weekdays"></div>
+        <div class="seg" role="group" aria-label="Show progress for">
+          <button data-mode="day" aria-pressed="true" id="mode-day">Selected day</button>
+          <button data-mode="week" aria-pressed="false" id="mode-week">Whole week</button>
+        </div>
         <div class="bars" id="bars"></div>
         <p class="small muted" id="week-tip"></p>
       </section>
@@ -596,8 +603,14 @@ textarea { width: 100%; min-height: 70px; resize: vertical; padding: 10px; borde
       return `<button class="wd ${s === S.view ? "is-view" : ""}" data-day="${s}" aria-label="${esc(fmt(s))}"><span>${DAYS[dow(s)].slice(0, 3)}</span><span class="pip ${cls}">${counted(s) ? Math.round(sc.pct * 100) : ""}</span></button>`;
     }).join("");
     const past = days.filter(counted);
+    // "Selected day" shows only the day picked above; "Whole week" adds up Monday to today.
+    const dayMode = S.weekMode !== "week";
+    $("mode-day").setAttribute("aria-pressed", String(dayMode));
+    $("mode-week").setAttribute("aria-pressed", String(!dayMode));
+    $("mode-day").textContent = S.view === t ? "Today" : DAYS[dow(S.view)].slice(0, 3) + ", " + fmtShort(S.view);
+    const scope = dayMode ? [S.view] : past;
     const rows = S.habits.map(h => {
-      let due = 0, done = 0; past.forEach(s => { const r = habitState(s, h); due += r.due; done += r.done; });
+      let due = 0, done = 0; scope.forEach(s => { const r = habitState(s, h); due += r.due; done += r.done; });
       return [h, due, done];
     }).filter(r => r[1] > 0);
     $("bars").innerHTML = rows.map(([h, due, done]) => {
@@ -605,7 +618,13 @@ textarea { width: 100%; min-height: 70px; resize: vertical; padding: 10px; borde
       return `<div class="bar" style="--c:var(--${esc(h.color)})"><span title="${esc(h.name)}">${esc(h.name)}</span><span class="track"><span class="fill" style="width:${Math.round(done / due * 100)}%"></span></span><span class="n">${done}/${due} ${unit}</span></div>`;
     }).join("") || `<p class="small muted">Nothing due yet this week.</p>`;
     const weakest = rows.filter(r => r[1] >= 2).sort((a, b) => a[2] / a[1] - b[2] / b[1])[0];
-    $("week-tip").textContent = dow(t) === 0 ? "Weekly review: which habit felt hard? Make it smaller or move it to a better time instead of relying on willpower."
+    const sc = score(S.view);
+    $("week-tip").textContent = dayMode
+      ? (S.view > t ? "This day is still ahead. The bars show what's planned for it."
+        : !sc.due ? "Nothing scheduled on this day."
+        : sc.done === sc.due ? "Everything done on this day."
+        : (sc.due - sc.done) + " of " + sc.due + " steps still open on this day. Switch to Whole week for the weekly totals.")
+      : dow(t) === 0 ? "Weekly review: which habit felt hard? Make it smaller or move it to a better time instead of relying on willpower."
       : past.length >= 3 && weakest && weakest[2] / weakest[1] < 0.6 ? weakest[0].name + " is the one slipping. Try tying it to something you already do every day."
       : "Aim for most days, not perfect days. A 90% week beats an unbroken streak.";
   }
@@ -834,6 +853,8 @@ textarea { width: 100%; min-height: 70px; resize: vertical; padding: 10px; borde
       });
       return;
     }
+    const md = e.target.closest(".seg button[data-mode]");
+    if (md) { S.weekMode = md.dataset.mode; renderWeek(); return; }
     const sh = e.target.closest("button[data-shed]");
     if (sh && !sh.disabled) { const v = +sh.dataset.shed; edit(S.view, d => { d.shed = d.shed === v ? null : v; }); return; }
     const sr = e.target.closest("button[data-stress]");
