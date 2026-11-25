@@ -101,6 +101,11 @@ button { cursor: pointer; }
 .rolltime { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: .85rem; color: var(--muted); padding: 8px 4px; }
 .rolltime input, .field input, .field select, textarea, .habit input[type="text"], .habit input[type="date"], .habit select { border: 1px solid var(--line); background: var(--surface-2); border-radius: 8px; padding: 6px 8px; }
 .logs { display: grid; gap: 14px; border-top: 1px solid var(--line); padding-top: 14px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { border: 1px solid var(--line); background: var(--surface-2); border-radius: 999px; padding: 5px 12px; font-size: .84rem; }
+.chip[aria-pressed="true"] { border-color: var(--c); background: color-mix(in srgb, var(--c) 12%, var(--surface)); font-weight: 600; }
+.chip:disabled { opacity: .6; cursor: default; }
+.tips { display: grid; gap: 8px; }
 .daily-logs { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 3fr); gap: 14px; }
 @media (max-width: 560px) { .daily-logs { grid-template-columns: minmax(0, 1fr); } }
 .daily-logs > div { display: grid; gap: 8px; align-content: start; min-width: 0; }
@@ -263,6 +268,8 @@ textarea { width: 100%; min-height: 70px; resize: vertical; padding: 10px; borde
             <div class="scale three" id="stress" style="--c: var(--stress)"></div>
           </div>
         </div>
+        <span class="label">Any scalp reactions today?</span>
+        <div class="chips" id="reactions" style="--c: var(--red)"></div>
         <label class="label" for="note">Note</label>
         <textarea id="note" placeholder="Anything worth remembering: sleep, scalp feeling, hairs in the shower…"></textarea>
         <div class="savestate" id="savestate" aria-live="polite"></div>
@@ -284,6 +291,11 @@ textarea { width: 100%; min-height: 70px; resize: vertical; padding: 10px; borde
       <section class="panel">
         <div class="head"><h2>Stress and shedding</h2><span class="label" id="st-count"></span></div>
         <div class="insight" id="insight"></div>
+      </section>
+
+      <section class="panel">
+        <div class="head"><h2>Scalp health</h2><span class="label" id="sc-count"></span></div>
+        <div class="insight" id="scalp-insight"></div>
       </section>
 
       <section class="panel">
@@ -421,6 +433,9 @@ textarea { width: 100%; min-height: 70px; resize: vertical; padding: 10px; borde
 
   const SHED = ["Barely any","Light","Normal","Heavy","Very heavy"];
   const STRESS = ["Not at all","A bit","Too much"];
+  const REACTIONS = [["itch","Itching"],["redness","Redness"],["flaking","Flaking"],["burning","Burning or stinging"],["bumps","Bumps or pimples"],["tender","Tenderness"]];
+  const REACT_NAME = Object.fromEntries(REACTIONS);
+  const reactionsOf = d => (d && Array.isArray(d.scalp) ? d.scalp.filter(k => REACT_NAME[k]) : []);
 
   // ---------- state ----------
   const S = { habits: [], days: {}, photos: [], view: today(), today: today(), lastBackup: null, urls: {} };
@@ -528,6 +543,10 @@ textarea { width: 100%; min-height: 70px; resize: vertical; padding: 10px; borde
     else if (sc.done === sc.due) st.innerHTML = `<strong>All ${sc.due} steps done.</strong> Nice work.`;
     else st.innerHTML = `<strong>${sc.done} of ${sc.due}</strong> steps done. Busy day? Do the small version of each habit. It still counts.`;
     renderBanner();
+    if (s === t) {
+      const warn = scalpReport().tips.find(x => x[0] === "warn");
+      if (warn) $("banner").insertAdjacentHTML("beforeend", `<p class="notice">${esc(warn[1])}</p>`);
+    }
 
     let html = "";
     const all = items();
@@ -569,6 +588,10 @@ textarea { width: 100%; min-height: 70px; resize: vertical; padding: 10px; borde
       const v = i + 1, marks = [1, 2, 3].map(k => `<i class="${k <= v ? "" : "off"}"></i>`).join("");
       return `<button data-stress="${v}" aria-pressed="${!!d && d.stress === v}" ${dis}><span class="marks dots">${marks}</span>${name}</button>`;
     }).join("");
+    const rx = (d && Array.isArray(d.scalp)) ? d.scalp : [];
+    $("reactions").innerHTML =
+      `<button class="chip" data-react="none" aria-pressed="${rx.includes("none")}" ${dis}>None, scalp feels fine</button>` +
+      REACTIONS.map(([k, name]) => `<button class="chip" data-react="${k}" aria-pressed="${rx.includes(k)}" ${dis}>${name}</button>`).join("");
     const note = $("note");
     if (document.activeElement !== note) note.value = (d && d.note) || "";
     note.disabled = s > t;
@@ -689,6 +712,40 @@ textarea { width: 100%; min-height: 70px; resize: vertical; padding: 10px; borde
     el.innerHTML = html;
   }
 
+  // ---------- render: scalp health ----------
+  // Looks at the last 7 / 14 / 30 days of logged reactions and suggests a change when a pattern repeats.
+  function scalpReport() {
+    const t = S.today;
+    const win = n => Array.from({ length: n }, (_, i) => add(t, -i));
+    const has = s => reactionsOf(S.days[s]).length > 0;
+    const severe = s => reactionsOf(S.days[s]).some(k => k === "burning" || k === "bumps");
+    const afterRoll = s => rollerDone(s) || rollerDone(add(s, -1));
+    const L7 = win(7), L14 = win(14), L30 = win(30);
+    const react7 = L7.filter(has), react30 = L30.filter(has);
+    const other7 = react7.filter(s => !afterRoll(s)), roll30 = react30.filter(afterRoll);
+    let run = 0, maxRun = 0, severe2 = false;
+    for (let i = 6; i >= 0; i--) { const s = add(t, -i); run = has(s) ? run + 1 : 0; maxRun = Math.max(maxRun, run); }
+    for (let i = 0; i < 6; i++) if (severe(add(t, -i)) && severe(add(t, -i - 1))) severe2 = true;
+    const tips = [];
+    if (severe2 || maxRun >= 3) tips.push(["warn", "Your scalp has reacted " + (severe2 ? "with burning or bumps two days in a row" : maxRun + " days in a row") + ". Pause the derma roller and anything that stings until it settles. If it isn't better within a week, or you notice swelling, pus or spreading redness, see a dermatologist."]);
+    if (other7.length >= 3) tips.push(["tip", "Reactions on " + other7.length + " of the last 7 days that aren't linked to rolling. Try leaving out one of your scalp products (for example a midday application) for a week and see if your scalp calms down."]);
+    if (roll30.length >= 2 && roll30.length >= react30.length * 0.6) tips.push(["tip", "Most reactions show up within a day of the derma roller. Make sure the roller is fully disinfected and dry, roll with lighter pressure, and replace it if the needles look dull or bent. Mild redness for a few hours after rolling is normal."]);
+    if (!tips.length) tips.push(["ok", react7.length ? react7.length + (react7.length === 1 ? " day" : " days") + " with a reaction in the last week. Nothing that needs a change yet. Keep logging." : "No reactions in the last week. Your scalp is handling the routine well."]);
+    const counts = REACTIONS.map(([k, name]) => [name, L14.filter(s => reactionsOf(S.days[s]).includes(k)).length]).filter(r => r[1] > 0);
+    return { tips, counts };
+  }
+  function renderScalp() {
+    const el = $("scalp-insight");
+    const logged = Object.keys(S.days).filter(k => Array.isArray(S.days[k].scalp) && S.days[k].scalp.length);
+    $("sc-count").textContent = logged.length ? logged.length + (logged.length === 1 ? " day logged" : " days logged") : "";
+    if (!logged.length) { el.innerHTML = `<p class="small muted">Each day, tap how your scalp feels, including "None". If itching, redness or burning keeps coming back, this panel shows whether it looks linked to your scalp products or the derma roller, and what to try.</p>`; return; }
+    const r = scalpReport();
+    let html = `<div class="tips">` + r.tips.map(([kind, text]) => `<p class="notice${kind === "ok" ? " calm" : ""}">${esc(text)}</p>`).join("") + `</div>`;
+    if (r.counts.length) html += `<span class="label">Last 14 days</span><div class="bars">` + r.counts.map(([name, n]) => `<div class="bar" style="--c:var(--red)"><span>${esc(name)}</span><span class="track"><span class="fill" style="width:${Math.round(n / 14 * 100)}%"></span></span><span class="n">${n} ${n === 1 ? "day" : "days"}</span></div>`).join("") + `</div>`;
+    html += `<p class="small muted">This is a pattern spotter, not a diagnosis. Mild redness right after rolling is expected.</p>`;
+    el.innerHTML = html;
+  }
+
   // ---------- render: photos & journal ----------
   function photoUrl(p) {
     if (!S.urls[p.id] && p.blob) S.urls[p.id] = URL.createObjectURL(p.blob);
@@ -726,7 +783,7 @@ textarea { width: 100%; min-height: 70px; resize: vertical; padding: 10px; borde
   }
   function renderJournal() {
     const el = $("journal");
-    const rows = Object.keys(S.days).sort().reverse().map(k => S.days[k]).filter(d => (d.note && d.note.trim()) || d.shed || d.stress).slice(0, 8);
+    const rows = Object.keys(S.days).sort().reverse().map(k => S.days[k]).filter(d => (d.note && d.note.trim()) || d.shed || d.stress || reactionsOf(d).length).slice(0, 8);
     el.innerHTML = "";
     if (!rows.length) { el.innerHTML = `<p class="small muted">Your shedding, stress and notes will collect here, newest first.</p>`; return; }
     rows.forEach(d => {
@@ -735,6 +792,7 @@ textarea { width: 100%; min-height: 70px; resize: vertical; padding: 10px; borde
       const body = document.createElement("div"), bits = [];
       if (d.shed) bits.push("Shedding: " + SHED[d.shed - 1]);
       if (d.stress) bits.push("Stress: " + STRESS[d.stress - 1]);
+      if (reactionsOf(d).length) bits.push("Scalp: " + reactionsOf(d).map(k => REACT_NAME[k]).join(", "));
       if (bits.length) { const l = document.createElement("span"); l.className = "lvl"; l.textContent = bits.join(" · "); body.append(l); }
       if (d.note && d.note.trim()) { const p = document.createElement("p"); p.textContent = d.note; body.append(p); }
       row.append(dd, body); el.append(row);
@@ -789,7 +847,7 @@ textarea { width: 100%; min-height: 70px; resize: vertical; padding: 10px; borde
 
   function render() {
     S.today = today();
-    renderCounters(); renderStrands(); renderDay(); renderWeek(); renderStress(); renderPhotos(); renderJournal(); renderBackupInfo();
+    renderCounters(); renderStrands(); renderDay(); renderWeek(); renderStress(); renderScalp(); renderPhotos(); renderJournal(); renderBackupInfo();
   }
 
   // ---------- backup ----------
@@ -857,6 +915,17 @@ textarea { width: 100%; min-height: 70px; resize: vertical; padding: 10px; borde
     if (md) { S.weekMode = md.dataset.mode; renderWeek(); return; }
     const sh = e.target.closest("button[data-shed]");
     if (sh && !sh.disabled) { const v = +sh.dataset.shed; edit(S.view, d => { d.shed = d.shed === v ? null : v; }); return; }
+    const rb = e.target.closest("button[data-react]");
+    if (rb && !rb.disabled) {
+      const k = rb.dataset.react;
+      edit(S.view, d => {
+        let a = Array.isArray(d.scalp) ? d.scalp.slice() : [];
+        if (k === "none") a = a.includes("none") ? [] : ["none"];
+        else { a = a.filter(x => x !== "none"); a = a.includes(k) ? a.filter(x => x !== k) : a.concat(k); }
+        d.scalp = a.length ? a : null;
+      });
+      return;
+    }
     const sr = e.target.closest("button[data-stress]");
     if (sr && !sr.disabled) { const v = +sr.dataset.stress; edit(S.view, d => { d.stress = d.stress === v ? null : v; }); return; }
     const dt = e.target.closest("[data-day-toggle]");
