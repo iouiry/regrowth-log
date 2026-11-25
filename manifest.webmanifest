@@ -1,0 +1,13 @@
+{
+  "name": "Regrowth Log",
+  "short_name": "Regrowth",
+  "description": "A private, offline habit tracker for a hair regrowth routine.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f8f6",
+  "theme_color": "#f5f8f6",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

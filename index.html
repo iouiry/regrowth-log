@@ -1,0 +1,940 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Regrowth Log</title>
+<meta name="description" content="A private, offline habit tracker for a hair regrowth routine. Your data stays on your device.">
+<meta name="theme-color" content="#f5f8f6">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&display=swap">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f5f8f6; --surface: #ffffff; --surface-2: #f3f7f4; --ink: #1b2a22; --muted: #66766d; --line: #e0e8e3;
+  --accent: #2f7a55; --warn-bg: #fff3df; --warn-ink: #7a4a00; --rest: #8b958f;
+  --shed: #c0392f; --stress: #5a6aa0;
+  --amber: #c8900f; --blue: #2d66a8; --green: #2f8a57; --brown: #94602f; --purple: #7350b0; --red: #c0392f; --teal: #1d8a8a; --pink: #c04a86; --slate: #5a6aa0;
+  --font: "Hanken Grotesk", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 15px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-top: calc(20px + env(safe-area-inset-top, 0px)); padding-bottom: calc(48px + env(safe-area-inset-bottom, 0px));
+}
+[hidden] { display: none !important; }
+.wrap { max-width: 1120px; margin: 0 auto; display: grid; gap: 20px; }
+h1, h2, h3 { font-weight: 600; margin: 0; text-wrap: balance; letter-spacing: -.015em; }
+h1 { font-size: clamp(1.5rem, 4vw, 1.9rem); line-height: 1.1; }
+h2 { font-size: 1.1rem; }
+h3 { font-size: .95rem; color: var(--muted); font-weight: 500; }
+.label { font-size: .8rem; color: var(--muted); font-weight: 500; }
+.muted { color: var(--muted); } .small { font-size: .84rem; }
+p { margin: 0; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.num { font-variant-numeric: tabular-nums; }
+
+.top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 24px; }
+.counters { display: flex; flex-wrap: wrap; gap: 8px; }
+.counter { display: grid; gap: 1px; padding: 8px 14px; border-radius: 12px; background: var(--surface); min-width: 104px; }
+.counter b { font-size: 1.05rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.counter span { font-size: .74rem; color: var(--muted); }
+.counter i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+
+.panel { background: var(--surface); border-radius: 16px; padding: 20px; display: grid; gap: 14px; min-width: 0; }
+.head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 16px; }
+.main { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 20px; align-items: start; }
+@media (max-width: 860px) { .main { grid-template-columns: minmax(0, 1fr); } }
+.side { display: grid; gap: 20px; min-width: 0; }
+
+.btn { border: 1px solid var(--line); background: var(--surface-2); border-radius: 10px; padding: 7px 14px; font-size: .88rem; font-weight: 600; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.danger { color: var(--red); }
+.btn:disabled { opacity: .4; cursor: default; }
+.iconbtn { width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); display: grid; place-items: center; font-size: 1rem; }
+.iconbtn:disabled { opacity: .35; cursor: default; }
+.notice { border-radius: 12px; padding: 10px 12px; font-size: .88rem; background: var(--warn-bg); color: var(--warn-ink); }
+.notice.calm { background: var(--surface-2); color: var(--muted); border: 1px dashed var(--line); }
+
+/* strands */
+.strands { overflow-x: auto; scrollbar-width: thin; }
+.strands svg { display: block; height: 150px; }
+.strand { transform-box: fill-box; transform-origin: bottom; animation: grow .9s cubic-bezier(.2,.7,.2,1) both; }
+@keyframes grow { from { transform: scaleY(.35); } to { transform: scaleY(1); } }
+.strand-hit { cursor: pointer; fill: transparent; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: .78rem; color: var(--muted); }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+
+/* today */
+.day-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.day-nav h2 { font-size: 1.35rem; line-height: 1.2; }
+.navbtns { display: flex; gap: 6px; flex-shrink: 0; }
+.scorebar { display: flex; align-items: center; gap: 14px; }
+.ring { width: 64px; height: 64px; flex-shrink: 0; }
+.ring circle { fill: none; stroke-width: 7; }
+.ring .track { stroke: var(--line); }
+.ring .val { stroke: var(--accent); stroke-linecap: round; transition: stroke-dashoffset .5s ease; transform: rotate(-90deg); transform-origin: 50% 50%; }
+.ring text { font-size: 15px; fill: var(--ink); text-anchor: middle; dominant-baseline: central; font-family: var(--font); }
+.scorebar p { color: var(--muted); font-size: .88rem; }
+.scorebar strong { color: var(--ink); }
+.part { display: grid; gap: 0; }
+.part-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 6px 0 2px; }
+.item { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 4px; border: 0; border-bottom: 1px solid var(--line); background: transparent; text-align: left; width: 100%; }
+.item .dot { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--c); display: grid; place-items: center; color: #fff; font-size: .75rem; font-weight: 700; transition: background .2s; }
+.item[aria-pressed="true"] .dot { background: var(--c); }
+.item[aria-pressed="true"] .txt b { color: var(--muted); }
+.item .txt { display: grid; min-width: 0; }
+.item .txt b { font-weight: 500; overflow-wrap: anywhere; }
+.item .txt small { color: var(--muted); font-size: .8rem; }
+.item .win { font-size: .76rem; color: var(--muted); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.item .tag { display: inline-block; font-size: .72rem; font-weight: 500; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); margin-left: 6px; vertical-align: 1px; }
+.item.rest { cursor: default; border-bottom-style: dashed; opacity: .75; }
+.item.rest .dot { border-color: var(--rest); color: var(--rest); font-size: .7rem; }
+.item:disabled:not(.rest) { cursor: default; opacity: .6; }
+.rolltime { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: .85rem; color: var(--muted); padding: 8px 4px; }
+.rolltime input, .field input, .field select, textarea, .habit input[type="text"], .habit input[type="date"], .habit select { border: 1px solid var(--line); background: var(--surface-2); border-radius: 8px; padding: 6px 8px; }
+.logs { display: grid; gap: 14px; border-top: 1px solid var(--line); padding-top: 14px; }
+.daily-logs { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 3fr); gap: 14px; }
+@media (max-width: 560px) { .daily-logs { grid-template-columns: minmax(0, 1fr); } }
+.daily-logs > div { display: grid; gap: 8px; align-content: start; min-width: 0; }
+.scale { display: grid; gap: 6px; }
+.scale.five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.scale.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.scale button { border: 1px solid var(--line); background: var(--surface-2); border-radius: 10px; padding: 8px 2px; font-size: .76rem; display: grid; gap: 4px; justify-items: center; }
+.scale button[aria-pressed="true"] { border-color: var(--c); background: color-mix(in srgb, var(--c) 12%, var(--surface)); font-weight: 600; }
+.scale .marks { display: flex; gap: 2px; height: 14px; align-items: end; }
+.scale .marks i { width: 2px; border-radius: 2px; background: var(--c); }
+.scale .marks.dots { align-items: center; }
+.scale .marks.dots i { width: 6px; height: 6px; border-radius: 50%; }
+.scale .marks.dots i.off { background: var(--line); }
+textarea { width: 100%; min-height: 70px; resize: vertical; padding: 10px; border-radius: 10px; }
+.savestate { font-size: .78rem; color: var(--muted); min-height: 1.2em; }
+
+/* week & bars */
+.weekdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.wd { display: grid; justify-items: center; gap: 4px; font-size: .72rem; color: var(--muted); padding: 6px 0; border-radius: 10px; border: 1px solid transparent; background: none; }
+.wd.is-view { border-color: var(--line); background: var(--surface-2); }
+.wd .pip { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; font-size: .66rem; color: var(--ink); font-variant-numeric: tabular-nums; }
+.wd .pip.full { background: var(--accent); border-color: var(--accent); color: #fff; }
+.wd .pip.part { border-color: var(--accent); }
+.bars { display: grid; gap: 10px; }
+.bar { display: grid; grid-template-columns: 110px minmax(0, 1fr) 86px; align-items: center; gap: 10px; font-size: .88rem; }
+.bar > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 420px) { .bar { grid-template-columns: 84px minmax(0, 1fr) 76px; } }
+.bar .track { height: 10px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--line); overflow: hidden; }
+.bar .fill { display: block; height: 100%; background: var(--c); border-radius: 6px; }
+.bar .n { font-size: .8rem; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+
+.insight { display: grid; gap: 12px; }
+.insight svg { display: block; width: 100%; height: auto; }
+.keyrow { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: .78rem; color: var(--muted); }
+.keyrow span::before { content: ""; display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: 3px; background: var(--c); }
+
+/* photos */
+.photos { display: grid; gap: 16px; }
+.cmp { display: grid; gap: 6px; }
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.photo { display: grid; gap: 4px; font-size: .76rem; color: var(--muted); margin: 0; }
+.photo img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); max-width: 100%; }
+.photo-next { display: grid; place-items: center; text-align: center; aspect-ratio: 3 / 4; border: 1.5px dashed var(--line); border-radius: 10px; color: var(--muted); font-size: .8rem; padding: 10px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.filebtn { position: relative; overflow: hidden; }
+.filebtn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+.journal { display: grid; gap: 10px; }
+.entry { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 10px; font-size: .88rem; }
+.entry .d { font-size: .76rem; color: var(--muted); padding-top: 2px; }
+.entry .lvl { font-size: .74rem; color: var(--shed); font-weight: 600; }
+.entry p { overflow-wrap: anywhere; }
+
+/* routine editor */
+.habits { display: grid; gap: 12px; }
+.habit { border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: grid; gap: 10px; }
+.habit-top { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+.habit-top .sw { width: 18px; height: 18px; border-radius: 50%; background: var(--c); }
+.habit-top input { width: 100%; font-weight: 600; }
+.habit .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.habit label { display: grid; gap: 4px; font-size: .8rem; color: var(--muted); }
+.habit .slots { display: grid; gap: 6px; }
+.habit .slot { display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: 8px; align-items: center; font-size: .85rem; }
+.habit .slot label { display: flex; gap: 6px; align-items: center; color: var(--ink); font-size: .85rem; }
+.habit .slot input[type="text"] { width: 100%; }
+.dayset { display: flex; flex-wrap: wrap; gap: 6px; }
+.dayset button { border: 1px solid var(--line); background: var(--surface-2); border-radius: 999px; padding: 4px 10px; font-size: .8rem; }
+.dayset button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.checks { display: grid; gap: 6px; }
+.checks label { display: flex !important; gap: 8px; align-items: flex-start; color: var(--ink) !important; font-size: .85rem !important; }
+.onboard { max-width: 640px; margin: 8vh auto 0; display: grid; gap: 16px; }
+.onboard .panel { gap: 16px; }
+.onboard ul { margin: 0; padding-left: 20px; color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+
+<!-- First run: choose a starting routine -->
+<div class="onboard" id="onboard" hidden>
+  <div>
+    <h1>Regrowth Log</h1>
+    <p class="muted" style="margin-top:6px">A daily tracker for your hair routine: supplements, scalp care, shedding, stress and progress photos.</p>
+  </div>
+  <section class="panel">
+    <h2>Your data stays on this device</h2>
+    <ul class="small">
+      <li>Nothing is uploaded. There is no account and no server.</li>
+      <li>It works offline. Add it to your home screen to use it like an app.</li>
+      <li>Download a backup now and then. Clearing this browser's data would erase your log.</li>
+    </ul>
+  </section>
+  <section class="panel">
+    <h2>Pick a starting routine</h2>
+    <p class="small muted">You can change every habit, time and day later.</p>
+    <div class="row">
+      <button class="btn primary" id="use-template">Hair regrowth routine</button>
+      <button class="btn" id="use-empty">Start empty</button>
+      <span class="btn filebtn">Restore a backup<input type="file" id="restore-first" accept="application/json,.json" aria-label="Restore a backup file"></span>
+    </div>
+    <p class="small muted">The hair regrowth routine: vitamin D3, zinc, rosemary 3× a day, scalp massage 2× a day, shampoo twice a week and a weekly derma roller session with cleaning steps.</p>
+  </section>
+</div>
+
+<div class="wrap" id="app" hidden>
+  <header class="top">
+    <h1>Regrowth Log</h1>
+    <div class="counters" id="counters"></div>
+  </header>
+
+  <div id="backup-nudge"></div>
+
+  <section class="panel">
+    <div class="head">
+      <h2>Every day is a strand</h2>
+      <p class="small muted">Taller strand = more of the routine done. Red dots show shedding. Tap a strand to open that day.</p>
+    </div>
+    <div class="strands" id="strands"></div>
+    <div class="legend">
+      <span style="--c: var(--green)">Routine done</span>
+      <span style="--c: var(--shed)">Shedding (bigger = more)</span>
+    </div>
+  </section>
+
+  <div class="main">
+    <section class="panel" id="today">
+      <div class="day-nav">
+        <div>
+          <span class="label" id="day-kicker">Today</span>
+          <h2 id="day-title"></h2>
+        </div>
+        <div class="navbtns">
+          <button class="iconbtn" id="prev" aria-label="Previous day">‹</button>
+          <button class="btn" id="gotoday">Today</button>
+          <button class="iconbtn" id="next" aria-label="Next day">›</button>
+        </div>
+      </div>
+      <div class="scorebar">
+        <svg class="ring" viewBox="0 0 64 64" aria-hidden="true">
+          <circle class="track" cx="32" cy="32" r="27"></circle>
+          <circle class="val" id="ring-val" cx="32" cy="32" r="27" stroke-dasharray="169.6" stroke-dashoffset="169.6"></circle>
+          <text x="32" y="33" id="ring-text">0%</text>
+        </svg>
+        <p id="score-text"></p>
+      </div>
+      <div id="banner"></div>
+      <div id="parts"></div>
+      <div class="logs">
+        <div class="daily-logs">
+          <div>
+            <span class="label">How much shedding today?</span>
+            <div class="scale five" id="shed" style="--c: var(--shed)"></div>
+          </div>
+          <div>
+            <span class="label">How stressed were you today?</span>
+            <div class="scale three" id="stress" style="--c: var(--stress)"></div>
+          </div>
+        </div>
+        <label class="label" for="note">Note</label>
+        <textarea id="note" placeholder="Anything worth remembering: sleep, scalp feeling, hairs in the shower…"></textarea>
+        <div class="savestate" id="savestate" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <div class="side">
+      <section class="panel">
+        <div class="head"><h2>This week</h2><span class="label" id="week-range"></span></div>
+        <div class="weekdays" id="weekdays"></div>
+        <div class="bars" id="bars"></div>
+        <p class="small muted" id="week-tip"></p>
+      </section>
+
+      <section class="panel">
+        <div class="head"><h2>Stress and shedding</h2><span class="label" id="st-count"></span></div>
+        <div class="insight" id="insight"></div>
+      </section>
+
+      <section class="panel">
+        <div class="head"><h2>Progress photos</h2><span class="label">Every 4 weeks</span></div>
+        <p class="small muted">Same spot, same light, same angle, dry hair. Photos stay on this device.</p>
+        <div class="row">
+          <select id="area" aria-label="Photo area" class="btn" style="font-weight:500">
+            <option>Hairline</option><option>Crown</option><option>Top</option><option>Sides</option>
+          </select>
+          <span class="btn filebtn">Add photo<input type="file" id="photo-file" accept="image/*" aria-label="Add progress photo"></span>
+          <span class="small muted" id="photo-state"></span>
+        </div>
+        <div class="photos" id="photos"></div>
+      </section>
+
+      <section class="panel">
+        <h2>Journal</h2>
+        <div class="journal" id="journal"></div>
+      </section>
+
+      <section class="panel">
+        <div class="head"><h2>Backup</h2><span class="label" id="bk-info"></span></div>
+        <p class="small muted">Your log lives only in this browser on this device. Download a backup every week or two, and keep it somewhere safe (cloud drive, email to yourself). Restoring a backup also moves your log to a new phone.</p>
+        <div class="row">
+          <button class="btn primary" id="backup">Download backup</button>
+          <span class="btn filebtn">Restore backup<input type="file" id="restore" accept="application/json,.json" aria-label="Restore a backup file"></span>
+          <span class="small muted" id="bk-state"></span>
+        </div>
+        <p class="small muted" id="persist-state"></p>
+      </section>
+
+      <section class="panel">
+        <details id="routine-panel">
+          <summary><b>Edit my routine</b></summary>
+          <div style="display:grid;gap:12px;margin-top:12px">
+            <p class="small muted">Name each habit, pick when you do it and on which days. "Touches the scalp" habits pause for 24 hours after a derma roller session.</p>
+            <div class="habits" id="habits"></div>
+            <div class="row">
+              <button class="btn" id="add-habit">Add habit</button>
+              <button class="btn primary" id="save-routine">Save routine</button>
+              <span class="small muted" id="routine-state"></span>
+            </div>
+          </div>
+        </details>
+      </section>
+    </div>
+  </div>
+  <p class="small muted" style="text-align:center">Regrowth Log keeps everything on your device. This is a habit tracker, not medical advice.</p>
+</div>
+
+<script>
+(() => {
+  "use strict";
+  // ---------- dates ----------
+  const pad = n => String(n).padStart(2, "0");
+  const ymd = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  const parse = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+  const add = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return ymd(d); };
+  const diff = (a, b) => Math.round((parse(b) - parse(a)) / 864e5);
+  const dow = s => parse(s).getDay();
+  const today = () => ymd(new Date());
+  const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  const DAYS = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+  const fmt = s => { const d = parse(s); return MONTHS[d.getMonth()] + " " + d.getDate() + ", " + d.getFullYear(); };
+  const fmtShort = s => { const d = parse(s); return MONTHS[d.getMonth()] + " " + d.getDate(); };
+  const hhmm = d => pad(d.getHours()) + ":" + pad(d.getMinutes());
+  const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+  const clone = o => JSON.parse(JSON.stringify(o == null ? {} : o));
+  const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+  const $ = id => document.getElementById(id);
+
+  // ---------- storage (IndexedDB) ----------
+  let dbp;
+  function idb() {
+    if (dbp) return dbp;
+    dbp = new Promise((res, rej) => {
+      const r = indexedDB.open("regrowth-log", 1);
+      r.onupgradeneeded = () => {
+        const db = r.result;
+        db.createObjectStore("kv");
+        db.createObjectStore("days");
+        db.createObjectStore("photos", { keyPath: "id" });
+      };
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+    return dbp;
+  }
+  async function tx(store, mode, fn) {
+    const db = await idb();
+    return new Promise((res, rej) => {
+      const t = db.transaction(store, mode);
+      const s = t.objectStore(store);
+      const out = fn(s);
+      t.oncomplete = () => res(out && "result" in out ? out.result : undefined);
+      t.onerror = () => rej(t.error);
+      t.onabort = () => rej(t.error);
+    });
+  }
+  const kvGet = k => tx("kv", "readonly", s => s.get(k));
+  const kvSet = (k, v) => tx("kv", "readwrite", s => s.put(v, k));
+  const dayPut = (k, v) => tx("days", "readwrite", s => s.put(v, k));
+  async function allDays() {
+    const db = await idb();
+    return new Promise((res, rej) => {
+      const out = {}; const t = db.transaction("days", "readonly"); const c = t.objectStore("days").openCursor();
+      c.onsuccess = () => { const cur = c.result; if (cur) { out[cur.key] = cur.value; cur.continue(); } };
+      t.oncomplete = () => res(out); t.onerror = () => rej(t.error);
+    });
+  }
+  const allPhotos = () => tx("photos", "readonly", s => s.getAll());
+  const photoPut = p => tx("photos", "readwrite", s => s.put(p));
+  const photoDel = id => tx("photos", "readwrite", s => s.delete(id));
+
+  // ---------- routine ----------
+  const COLORS = [["green","Green"],["amber","Amber"],["blue","Blue"],["brown","Brown"],["purple","Purple"],["red","Red"],["teal","Teal"],["pink","Pink"],["slate","Slate"]];
+  const PARTS = [["morning","Morning","07:30–11:00"],["midday","Midday","13:00–18:00"],["night","Night","19:00–23:00"]];
+  const DEFAULT_WIN = { morning: "08:00–11:00", midday: "14:00–18:00", night: "20:30–23:00" };
+  const ALL = [true, true, true, true, true, true, true];
+  const only = (...d) => [0, 1, 2, 3, 4, 5, 6].map(i => d.includes(i));
+  function template(start) {
+    const h = (name, hint, color, slots, days, extra) => Object.assign({ id: uid(), name, hint, color, slots: slots.map(([part, win]) => ({ part, win })), days, scalp: false, roller: false, start }, extra || {});
+    return [
+      h("Vitamin D3", "With breakfast that has fats", "amber", [["morning", "07:30–10:00"]], ALL),
+      h("Zinc", "Right after lunch, on a full stomach", "blue", [["midday", "after lunch"]], ALL),
+      h("Rosemary", "Apply to the scalp", "green", [["morning", "08:00–11:00"], ["midday", "14:00–18:00"], ["night", "20:30–23:00"]], ALL, { scalp: true }),
+      h("Scalp massage", "5+ minutes, work the product in", "brown", [["morning", "08:00–11:00"], ["night", "20:30–23:00"]], ALL, { scalp: true }),
+      h("Shampoo", "Wash, then let the scalp dry", "purple", [["morning", "07:30–10:00"]], only(4)),
+      h("Shampoo before rolling", "Wash well, dry about 1 hour", "purple", [["night", "19:00–21:00"]], only(0)),
+      h("Disinfect the roller", "Soak in 70% alcohol 10–15 min, then air-dry", "red", [["night", "19:30–21:00"]], only(0)),
+      h("Derma roller", "On a clean, dry scalp. Log the time you finish.", "red", [["night", "20:30–22:30"]], only(0), { roller: true }),
+      h("Clean the roller", "Rinse with warm water, soak in 70% alcohol 10–15 min, air-dry", "red", [["night", "right after rolling"]], only(0)),
+    ];
+  }
+
+  const SHED = ["Barely any","Light","Normal","Heavy","Very heavy"];
+  const STRESS = ["Not at all","A bit","Too much"];
+
+  // ---------- state ----------
+  const S = { habits: [], days: {}, photos: [], view: today(), today: today(), lastBackup: null, urls: {} };
+  const dayDoc = s => S.days[s] || null;
+  const isDone = (s, id) => !!(S.days[s] && S.days[s].done && S.days[s].done[id]);
+  const items = () => S.habits.flatMap(h => h.slots.map((sl, i) => ({ id: h.id + "_" + i, h, part: sl.part, win: sl.win })));
+  const rollerHabits = () => S.habits.filter(h => h.roller);
+  function rollerDone(s) { return rollerHabits().some(h => h.slots.some((_, i) => isDone(s, h.id + "_" + i))); }
+  function rollerScheduled(s) { return rollerHabits().some(h => h.days[dow(s)] && (!h.start || s >= h.start)); }
+  const rolled = s => rollerScheduled(s) && (rollerDone(s) || s >= S.today);
+
+  // due | rest | soon | off
+  function status(it, s) {
+    const h = it.h;
+    if (!h.days[dow(s)]) return "off";
+    if (h.start && s < h.start) return diff(s, h.start) <= 7 ? "soon" : "off";
+    if (h.scalp) {
+      if (it.part === "night" && rolled(s)) return "rest";
+      if (it.part !== "night" && rolled(add(s, -1))) return "rest";
+    }
+    return "due";
+  }
+  function score(s) {
+    let due = 0, done = 0;
+    for (const it of items()) if (status(it, s) === "due") { due++; if (isDone(s, it.id)) done++; }
+    return { due, done, pct: due ? done / due : 0 };
+  }
+  function habitState(s, h) {
+    let due = 0, done = 0;
+    h.slots.forEach((sl, i) => { const it = { id: h.id + "_" + i, h, part: sl.part }; if (status(it, s) === "due") { due++; if (isDone(s, it.id)) done++; } });
+    return { due, done, any: done > 0 };
+  }
+  function rollerEnds(s) {
+    const d = dayDoc(s); if (!d || !d.rollerAt) return null;
+    const t = new Date(d.rollerAt); return isNaN(t) ? null : new Date(t.getTime() + 864e5);
+  }
+
+  // ---------- saving ----------
+  let saveTimer;
+  function setSave(t) { const el = $("savestate"); el.textContent = t; clearTimeout(saveTimer); if (t === "Saved") saveTimer = setTimeout(() => { el.textContent = ""; }, 1600); }
+  async function edit(s, fn) {
+    if (s > S.today) return;
+    const d = clone(S.days[s] || { date: s, done: {}, shed: null, stress: null, note: "" });
+    d.date = s; d.done = d.done || {};
+    fn(d);
+    S.days[s] = d;
+    render();
+    try { await dayPut(s, d); setSave("Saved"); }
+    catch (e) { setSave("Couldn't save on this device. Is storage full or blocked? Download a backup to be safe."); }
+  }
+
+  // ---------- render: header & strands ----------
+  function renderCounters() {
+    $("counters").innerHTML = S.habits.filter(h => h.start && !h.roller).slice(0, 4).map(h => {
+      const n = diff(h.start, S.today) + 1;
+      const big = n >= 1 ? "Day " + n : n === 0 ? "Tomorrow" : "In " + (1 - n) + " days";
+      return `<div class="counter"><b>${esc(big)}</b><span><i style="background:var(--${esc(h.color)})"></i>${esc(h.name)}</span></div>`;
+    }).join("");
+  }
+  function renderStrands() {
+    const box = $("strands");
+    const keys = Object.keys(S.days).sort();
+    let from = keys.length ? keys[0] : S.today;
+    if (diff(from, S.today) < 27) from = add(S.today, -27);
+    if (diff(from, S.today) > 400) from = add(S.today, -400);
+    const n = diff(from, S.today) + 1;
+    const avail = Math.max(box.clientWidth || 640, 280);
+    const gap = Math.max(9, Math.min(22, (avail - 24) / n));
+    const W = Math.round(gap * n + 24), H = 150, base = 108, maxH = 92;
+    let out = `<line x1="8" x2="${W - 8}" y1="${base + 1}" y2="${base + 1}" stroke="var(--line)" stroke-width="2"></line>`;
+    for (let i = 0; i < n; i++) {
+      const s = add(from, i), x = 12 + i * gap + gap / 2;
+      if (parse(s).getDate() === 1 || i === 0) out += `<text x="${x}" y="146" font-size="10" fill="var(--muted)" font-family="Hanken Grotesk, sans-serif">${MONTHS[parse(s).getMonth()]}</text>`;
+      const sc = score(s), logged = !!dayDoc(s);
+      const h = logged ? 6 + sc.pct * (maxH - 6) : 4;
+      const lean = (i % 3 - 1) * 1.6;
+      const color = logged && sc.done ? "var(--green)" : "var(--line)";
+      const op = logged && sc.done ? (0.35 + 0.65 * sc.pct).toFixed(2) : 1;
+      const isView = s === S.view;
+      out += `<rect class="strand-hit" x="${x - gap / 2}" y="0" width="${gap}" height="${H}" data-day="${s}"><title>${esc(fmt(s))}: ${Math.round(sc.pct * 100)}%</title></rect>`;
+      out += `<path class="strand" style="animation-delay:${Math.min(i * 8, 900)}ms" d="M${x} ${base} Q ${x + lean} ${base - h / 2} ${x + lean * 1.8} ${base - h}" stroke="${color}" stroke-opacity="${op}" stroke-width="${isView ? 4 : 2.6}" stroke-linecap="round" fill="none"></path>`;
+      if (isView) out += `<circle cx="${x + lean * 1.8}" cy="${base - h - 7}" r="3" fill="var(--accent)"></circle>`;
+      const shed = dayDoc(s) && dayDoc(s).shed;
+      if (shed) out += `<circle cx="${x}" cy="124" r="${(1.4 + shed * 0.75).toFixed(1)}" fill="var(--shed)" fill-opacity="${(0.35 + shed * 0.13).toFixed(2)}"></circle>`;
+    }
+    box.innerHTML = `<svg width="${W}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Daily routine completion">${out}</svg>`;
+    box.scrollLeft = box.scrollWidth;
+  }
+
+  // ---------- render: day ----------
+  function renderDay() {
+    const s = S.view, t = S.today;
+    const kicker = s === t ? "Today · " + DAYS[dow(s)] : s === add(t, -1) ? "Yesterday · " + DAYS[dow(s)] : DAYS[dow(s)];
+    $("day-kicker").textContent = kicker + (s > t ? " · plan" : "");
+    $("day-title").textContent = fmt(s);
+    $("next").disabled = s >= add(t, 7);
+    $("gotoday").disabled = s === t;
+    const sc = score(s);
+    $("ring-val").setAttribute("stroke-dashoffset", (169.6 * (1 - sc.pct)).toFixed(1));
+    $("ring-text").textContent = Math.round(sc.pct * 100) + "%";
+    const st = $("score-text");
+    if (!S.habits.length) st.textContent = "No habits yet. Open \"Edit my routine\" to add some.";
+    else if (s > t) st.innerHTML = `This day is still ahead. The plan: <strong>${sc.due} steps</strong>.`;
+    else if (!sc.due) st.textContent = "Nothing scheduled for this day.";
+    else if (sc.done === sc.due) st.innerHTML = `<strong>All ${sc.due} steps done.</strong> Nice work.`;
+    else st.innerHTML = `<strong>${sc.done} of ${sc.due}</strong> steps done. Busy day? Do the small version of each habit. It still counts.`;
+    renderBanner();
+
+    let html = "";
+    const all = items();
+    for (const [pid, pname, pwin] of PARTS) {
+      const its = all.filter(it => it.part === pid).map(it => [it, status(it, s)]).filter(([, x]) => x !== "off");
+      if (!its.length) continue;
+      html += `<div class="part"><div class="part-head"><h3>${pname}</h3><span class="label num">${pwin}</span></div>`;
+      for (const [it, x] of its) {
+        const c = `var(--${esc(it.h.color)})`;
+        if (x === "rest") {
+          const why = rolled(s) && it.part === "night" ? "After rolling: nothing on the scalp for 24 h" : "Scalp rest: 24 h after rolling";
+          html += `<div class="item rest" style="--c:${c}"><span class="dot">⛔</span><span class="txt"><b>${esc(it.h.name)}</b><small>${why}</small></span><span class="win">skip</span></div>`;
+          continue;
+        }
+        let hint = it.h.hint || "";
+        if (it.h.scalp && x === "due" && it.part === "night" && rolled(add(s, -1))) {
+          const end = rollerEnds(add(s, -1));
+          hint = end ? "Not before " + hhmm(end) + " (24 h after rolling)" : "Only once 24 h have passed since rolling";
+        }
+        const done = isDone(s, it.id);
+        const tag = x === "soon" ? `<span class="tag">starts ${esc(fmtShort(it.h.start))}</span>` : "";
+        html += `<button class="item" style="--c:${c}" data-id="${esc(it.id)}" aria-pressed="${done}" ${s > t ? "disabled" : ""}><span class="dot">${done ? "✓" : ""}</span><span class="txt"><b>${esc(it.h.name)}${tag}</b><small>${esc(hint)}</small></span><span class="win">${esc(it.win)}</span></button>`;
+        if (it.h.roller && done) {
+          const ra = dayDoc(s) && dayDoc(s).rollerAt ? new Date(dayDoc(s).rollerAt) : null;
+          const ok = ra && !isNaN(ra);
+          html += `<label class="rolltime" for="rolltime">Finished at <input type="time" id="rolltime" value="${ok ? hhmm(ra) : ""}"> · scalp rest until ${ok ? DAYS[(ra.getDay() + 1) % 7].slice(0, 3) + " " + hhmm(ra) : "tomorrow night"}</label>`;
+        }
+      }
+      html += `</div>`;
+    }
+    $("parts").innerHTML = html || (S.habits.length ? `<p class="notice calm">No routine steps on this day.</p>` : "");
+
+    const d = dayDoc(s), dis = s > t ? "disabled" : "";
+    $("shed").innerHTML = SHED.map((name, i) => {
+      const v = i + 1, marks = Array.from({ length: v }, (_, k) => `<i style="height:${6 + ((k * 5) % 9)}px"></i>`).join("");
+      return `<button data-shed="${v}" aria-pressed="${!!d && d.shed === v}" ${dis}><span class="marks">${marks}</span>${name}</button>`;
+    }).join("");
+    $("stress").innerHTML = STRESS.map((name, i) => {
+      const v = i + 1, marks = [1, 2, 3].map(k => `<i class="${k <= v ? "" : "off"}"></i>`).join("");
+      return `<button data-stress="${v}" aria-pressed="${!!d && d.stress === v}" ${dis}><span class="marks dots">${marks}</span>${name}</button>`;
+    }).join("");
+    const note = $("note");
+    if (document.activeElement !== note) note.value = (d && d.note) || "";
+    note.disabled = s > t;
+  }
+  function renderBanner() {
+    const el = $("banner");
+    const keys = Object.keys(S.days).sort();
+    if (!keys.length) { el.innerHTML = `<p class="notice calm">Nothing logged yet. Tap a step as soon as you've done it. It's saved on this device right away.</p>`; return; }
+    const first = keys[0], t = S.today, y1 = add(t, -1), y2 = add(t, -2);
+    const twice = [], once = [];
+    for (const h of S.habits) {
+      if (h.roller) continue;
+      const a = y1 >= first ? habitState(y1, h) : null, b = y2 >= first ? habitState(y2, h) : null;
+      const mA = a && a.due && !a.any, mB = b && b.due && !b.any;
+      if (mA && mB) twice.push(h.name); else if (mA) once.push(h.name);
+    }
+    if (twice.length) el.innerHTML = `<p class="notice"><strong>Missed twice in a row: ${esc(twice.join(", "))}.</strong> Do the small version today, and if it keeps slipping, change when you do it.</p>`;
+    else if (once.length) el.innerHTML = `<p class="notice">Yesterday you missed ${esc(once.join(", "))}. That's fine once. Today is the day that matters: never miss twice.</p>`;
+    else el.innerHTML = "";
+  }
+
+  // ---------- render: week ----------
+  function renderWeek() {
+    const t = S.today, mon = add(t, -((dow(t) + 6) % 7));
+    const days = Array.from({ length: 7 }, (_, i) => add(mon, i));
+    const keys = Object.keys(S.days).sort(), start = keys.length ? keys[0] : t;
+    const counted = s => s <= t && s >= start;
+    $("week-range").textContent = fmtShort(mon) + " – " + fmtShort(days[6]);
+    $("weekdays").innerHTML = days.map(s => {
+      const sc = score(s);
+      const cls = !counted(s) ? "" : sc.due && sc.done === sc.due ? "full" : sc.done ? "part" : "";
+      return `<button class="wd ${s === S.view ? "is-view" : ""}" data-day="${s}" aria-label="${esc(fmt(s))}"><span>${DAYS[dow(s)].slice(0, 3)}</span><span class="pip ${cls}">${counted(s) ? Math.round(sc.pct * 100) : ""}</span></button>`;
+    }).join("");
+    const past = days.filter(counted);
+    const rows = S.habits.map(h => {
+      let due = 0, done = 0; past.forEach(s => { const r = habitState(s, h); due += r.due; done += r.done; });
+      return [h, due, done];
+    }).filter(r => r[1] > 0);
+    $("bars").innerHTML = rows.map(([h, due, done]) => {
+      const unit = h.slots.length > 1 ? "times" : due === 1 ? "day" : "days";
+      return `<div class="bar" style="--c:var(--${esc(h.color)})"><span title="${esc(h.name)}">${esc(h.name)}</span><span class="track"><span class="fill" style="width:${Math.round(done / due * 100)}%"></span></span><span class="n">${done}/${due} ${unit}</span></div>`;
+    }).join("") || `<p class="small muted">Nothing due yet this week.</p>`;
+    const weakest = rows.filter(r => r[1] >= 2).sort((a, b) => a[2] / a[1] - b[2] / b[1])[0];
+    $("week-tip").textContent = dow(t) === 0 ? "Weekly review: which habit felt hard? Make it smaller or move it to a better time instead of relying on willpower."
+      : past.length >= 3 && weakest && weakest[2] / weakest[1] < 0.6 ? weakest[0].name + " is the one slipping. Try tying it to something you already do every day."
+      : "Aim for most days, not perfect days. A 90% week beats an unbroken streak.";
+  }
+
+  // ---------- render: stress vs shedding ----------
+  const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+  function linkText(delta, what) {
+    if (delta >= 0.75) return "Shedding is clearly higher " + what + ".";
+    if (delta >= 0.35) return "Shedding is a little higher " + what + ".";
+    if (delta <= -0.35) return "Shedding is actually lower " + what + ".";
+    return "No clear link " + what + " so far.";
+  }
+  function renderStress() {
+    const el = $("insight"), keys = Object.keys(S.days).sort();
+    const stressDays = keys.filter(k => S.days[k].stress), both = keys.filter(k => S.days[k].stress && S.days[k].shed);
+    $("st-count").textContent = stressDays.length ? stressDays.length + (stressDays.length === 1 ? " day rated" : " days rated") : "";
+    if (!stressDays.length) { el.innerHTML = `<p class="small muted">Rate your stress each day next to shedding. After 2 weeks you'll see if shedding goes up on stressful days. After about 3 months you'll see if it follows stressful periods 2–3 months later, which is how stress-related hair loss usually works.</p>`; return; }
+    let html = "";
+    const weeks = {};
+    keys.forEach(k => {
+      const d = S.days[k]; if (!d.stress && !d.shed) return;
+      const mon = add(k, -((dow(k) + 6) % 7)), w = weeks[mon] = weeks[mon] || { st: [], sh: [] };
+      if (d.stress) w.st.push(d.stress); if (d.shed) w.sh.push(d.shed);
+    });
+    const wk = Object.keys(weeks).sort().slice(-16);
+    if (wk.length >= 2) {
+      const W = 320, H = 118, L = 8, R = 8, T = 10, B = 22;
+      const x = i => L + i * (W - L - R) / (wk.length - 1), y = v => T + (1 - v) * (H - T - B);
+      const line = (vals, c) => {
+        let dp = "", pen = false;
+        const pts = vals.map((v, i) => v == null ? null : [x(i), y(v)]);
+        pts.forEach(p => { if (!p) { pen = false; return; } dp += (pen ? " L" : " M") + p[0].toFixed(1) + " " + p[1].toFixed(1); pen = true; });
+        return `<path d="${dp}" fill="none" stroke="var(${c})" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"></path>` + pts.map(p => p ? `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.6" fill="var(${c})"></circle>` : "").join("");
+      };
+      const stV = wk.map(m => { const a = avg(weeks[m].st); return a == null ? null : (a - 1) / 2; });
+      const shV = wk.map(m => { const a = avg(weeks[m].sh); return a == null ? null : (a - 1) / 4; });
+      let g = [0, .5, 1].map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"></line>`).join("");
+      g += `<text x="${L}" y="${H - 6}" font-size="10" fill="var(--muted)" font-family="Hanken Grotesk, sans-serif">${esc(fmtShort(wk[0]))}</text><text x="${W - R}" y="${H - 6}" font-size="10" fill="var(--muted)" text-anchor="end" font-family="Hanken Grotesk, sans-serif">${esc(fmtShort(wk[wk.length - 1]))}</text>`;
+      html += `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Weekly average stress and shedding">${g}${line(stV, "--stress")}${line(shV, "--shed")}</svg>`;
+      html += `<div class="keyrow"><span style="--c:var(--stress)">Stress (weekly average)</span><span style="--c:var(--shed)">Shedding (weekly average)</span></div>`;
+    }
+    if (both.length < 14) html += `<p class="small muted">Same-day pattern unlocks after 14 days with both logged. So far: <strong>${both.length} of 14</strong>.</p>`;
+    else {
+      const by = [1, 2, 3].map(v => both.filter(k => S.days[k].stress === v).map(k => S.days[k].shed));
+      html += `<div class="bars">` + by.map((l, i) => { const a = avg(l); return `<div class="bar" style="--c:var(--shed)"><span>${STRESS[i]}</span><span class="track"><span class="fill" style="width:${a ? Math.round(a / 5 * 100) : 0}%"></span></span><span class="n">${a ? a.toFixed(1) + " / 5" : "–"}</span></div>`; }).join("") + `</div>`;
+      const low = by[0], high = by[2].length >= 3 ? by[2] : by[1].concat(by[2]);
+      html += low.length >= 3 && high.length >= 3 ? `<p><b>${linkText(avg(high) - avg(low), "on stressful days")}</b></p>` : `<p class="small muted">Need at least 3 calm days and 3 stressful days to compare.</p>`;
+      html += `<p class="small muted">Bars show average shedding (1 = barely any, 5 = very heavy) for each stress level on the same day.</p>`;
+    }
+    const pairs = [];
+    keys.forEach(k => {
+      const d = S.days[k]; if (!d.shed) return;
+      const past = []; for (let i = 60; i <= 90; i++) { const p = S.days[add(k, -i)]; if (p && p.stress) past.push(p.stress); }
+      if (past.length >= 10) pairs.push([avg(past), d.shed]);
+    });
+    if (pairs.length >= 20) {
+      const calm = pairs.filter(p => p[0] < 1.5).map(p => p[1]), tense = pairs.filter(p => p[0] >= 2).map(p => p[1]);
+      html += calm.length >= 5 && tense.length >= 5
+        ? `<p><b>2–3 months later: ${linkText(avg(tense) - avg(calm), "after stressful periods")}</b></p><p class="small muted">Average shedding ${avg(tense).toFixed(1)} after stressful stretches vs ${avg(calm).toFixed(1)} after calm ones. This delayed view is the stronger test.</p>`
+        : `<p class="small muted">2–3 month view: you need both calm and stressful stretches to compare. Keep logging.</p>`;
+    } else html += `<p class="small muted">The stronger test, shedding 2–3 months after stressful stretches, unlocks around <strong>${esc(fmt(add(stressDays[0], 90)))}</strong>.</p>`;
+    el.innerHTML = html;
+  }
+
+  // ---------- render: photos & journal ----------
+  function photoUrl(p) {
+    if (!S.urls[p.id] && p.blob) S.urls[p.id] = URL.createObjectURL(p.blob);
+    return S.urls[p.id] || "";
+  }
+  function renderPhotos() {
+    const el = $("photos");
+    el.innerHTML = "";
+    if (!S.photos.length) { el.innerHTML = `<p class="small muted">No photos yet. Take your first set today (hairline, crown, top, sides), then every 4 weeks.</p>`; return; }
+    const dates = S.photos.map(p => p.date).sort(), last = dates[dates.length - 1], next = add(last, 28), away = diff(S.today, next);
+    const n = document.createElement("p"); n.className = "notice calm";
+    n.textContent = "Next photo day: " + fmt(next) + (away > 0 ? " (in " + away + " days)" : away === 0 ? " (today)" : " (due now)") + ". Take every area again in the same spot and light.";
+    el.append(n);
+    const order = ["Hairline", "Crown", "Top", "Sides"];
+    const areas = [...new Set([...order, ...S.photos.map(p => p.area || "Other")])];
+    const fig = (p, label) => {
+      const f = document.createElement("figure"); f.className = "photo";
+      const img = document.createElement("img"); img.alt = (p.area || "Scalp") + " photo, " + fmt(p.date); img.src = photoUrl(p);
+      const cap = document.createElement("figcaption"); cap.className = "row"; cap.style.justifyContent = "space-between";
+      const t = document.createElement("span"); t.textContent = label + " · " + fmtShort(p.date);
+      const del = document.createElement("button"); del.className = "btn danger"; del.style.padding = "2px 8px"; del.style.fontSize = ".72rem"; del.textContent = "Delete"; del.dataset.delPhoto = p.id;
+      cap.append(t, del); f.append(img, cap); return f;
+    };
+    for (const area of areas) {
+      const list = S.photos.filter(p => (p.area || "Other") === area).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : (a.added || 0) - (b.added || 0));
+      if (!list.length) continue;
+      const row = document.createElement("div"); row.className = "cmp";
+      const h = document.createElement("h3"); h.textContent = area + (list.length > 1 ? " · " + list.length + " photos" : "");
+      const pair = document.createElement("div"); pair.className = "pair";
+      pair.append(fig(list[0], "Before"));
+      if (list.length > 1) pair.append(fig(list[list.length - 1], "Latest"));
+      else { const ph = document.createElement("div"); ph.className = "photo-next"; ph.textContent = "Next photo goes here on " + fmtShort(add(list[0].date, 28)); pair.append(ph); }
+      row.append(h, pair); el.append(row);
+    }
+  }
+  function renderJournal() {
+    const el = $("journal");
+    const rows = Object.keys(S.days).sort().reverse().map(k => S.days[k]).filter(d => (d.note && d.note.trim()) || d.shed || d.stress).slice(0, 8);
+    el.innerHTML = "";
+    if (!rows.length) { el.innerHTML = `<p class="small muted">Your shedding, stress and notes will collect here, newest first.</p>`; return; }
+    rows.forEach(d => {
+      const row = document.createElement("div"); row.className = "entry";
+      const dd = document.createElement("span"); dd.className = "d"; dd.textContent = fmtShort(d.date);
+      const body = document.createElement("div"), bits = [];
+      if (d.shed) bits.push("Shedding: " + SHED[d.shed - 1]);
+      if (d.stress) bits.push("Stress: " + STRESS[d.stress - 1]);
+      if (bits.length) { const l = document.createElement("span"); l.className = "lvl"; l.textContent = bits.join(" · "); body.append(l); }
+      if (d.note && d.note.trim()) { const p = document.createElement("p"); p.textContent = d.note; body.append(p); }
+      row.append(dd, body); el.append(row);
+    });
+  }
+  function renderBackupInfo() {
+    const n = Object.keys(S.days).length;
+    $("bk-info").textContent = n + (n === 1 ? " day saved" : " days saved") + " · " + S.photos.length + (S.photos.length === 1 ? " photo" : " photos");
+    const nudge = $("backup-nudge");
+    const age = S.lastBackup ? diff(S.lastBackup, S.today) : null;
+    if (n >= 3 && (age === null || age >= 14)) {
+      nudge.innerHTML = `<p class="notice">${age === null ? "You haven't downloaded a backup yet." : "Your last backup was " + age + " days ago."} Your log lives only on this device. <button class="btn" data-action="backup" style="margin-left:6px">Download backup</button></p>`;
+    } else nudge.innerHTML = "";
+  }
+
+  // ---------- routine editor ----------
+  function habitCard(h) {
+    const el = document.createElement("div"); el.className = "habit"; el.dataset.id = h.id;
+    const slotRow = (part, label) => {
+      const sl = h.slots.find(x => x.part === part);
+      return `<div class="slot"><label><input type="checkbox" data-k="slot-${part}" ${sl ? "checked" : ""}> ${label}</label><input type="text" data-k="win-${part}" value="${esc(sl ? sl.win : DEFAULT_WIN[part])}" aria-label="${label} time window"></div>`;
+    };
+    el.innerHTML = `
+      <div class="habit-top" style="--c:var(--${esc(h.color)})"><span class="sw"></span><input type="text" data-k="name" value="${esc(h.name)}" aria-label="Habit name" placeholder="Habit name"><button class="btn danger" data-remove="1">Remove</button></div>
+      <div class="grid2">
+        <label>Note shown under the habit<input type="text" data-k="hint" value="${esc(h.hint || "")}" placeholder="e.g. With breakfast"></label>
+        <label>Color<select data-k="color">${COLORS.map(([v, n]) => `<option value="${v}" ${v === h.color ? "selected" : ""}>${n}</option>`).join("")}</select></label>
+        <label>Started on<input type="date" data-k="start" value="${esc(h.start || "")}"></label>
+      </div>
+      <div class="slots"><span class="label">When (tick each time of day you do it)</span>${slotRow("morning", "Morning")}${slotRow("midday", "Midday")}${slotRow("night", "Night")}</div>
+      <div><span class="label">Days</span><div class="dayset">${["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map((d, i) => `<button type="button" data-day-toggle="${i}" aria-pressed="${!!h.days[i]}">${d}</button>`).join("")}</div></div>
+      <div class="checks">
+        <label><input type="checkbox" data-k="scalp" ${h.scalp ? "checked" : ""}> Touches the scalp (paused for 24 h after a derma roller session)</label>
+        <label><input type="checkbox" data-k="roller" ${h.roller ? "checked" : ""}> This is the derma roller (pauses scalp habits for 24 h)</label>
+      </div>`;
+    return el;
+  }
+  function renderEditor() {
+    const box = $("habits");
+    box.innerHTML = "";
+    S.habits.forEach(h => box.append(habitCard(h)));
+    if (!S.habits.length) box.innerHTML = `<p class="small muted">No habits yet. Add your first one.</p>`;
+  }
+  function readEditor() {
+    return [...document.querySelectorAll("#habits .habit")].map(el => {
+      const q = k => el.querySelector(`[data-k="${k}"]`);
+      const slots = ["morning", "midday", "night"].filter(p => q("slot-" + p).checked).map(p => ({ part: p, win: q("win-" + p).value.trim() || DEFAULT_WIN[p] }));
+      const days = [0, 1, 2, 3, 4, 5, 6].map(i => el.querySelector(`[data-day-toggle="${i}"]`).getAttribute("aria-pressed") === "true");
+      return { id: el.dataset.id, name: q("name").value.trim() || "Habit", hint: q("hint").value.trim(), color: q("color").value, start: q("start").value || null, slots, days, scalp: q("scalp").checked, roller: q("roller").checked };
+    });
+  }
+
+  function render() {
+    S.today = today();
+    renderCounters(); renderStrands(); renderDay(); renderWeek(); renderStress(); renderPhotos(); renderJournal(); renderBackupInfo();
+  }
+
+  // ---------- backup ----------
+  const blobToDataUrl = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(b); });
+  async function dataUrlToBlob(u) { return (await fetch(u)).blob(); }
+  async function downloadBackup() {
+    const st = $("bk-state");
+    try {
+      st.textContent = "Preparing…";
+      const photos = [];
+      for (const p of S.photos) photos.push({ id: p.id, date: p.date, area: p.area, added: p.added || 0, data: await blobToDataUrl(p.blob) });
+      const data = { app: "regrowth-log", version: 1, exported: new Date().toISOString(), habits: S.habits, days: S.days, photos };
+      const blob = new Blob([JSON.stringify(data)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = "regrowth-log-backup-" + S.today + ".json";
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+      S.lastBackup = S.today; await kvSet("lastBackup", S.today);
+      st.textContent = "Backup downloaded. Keep it somewhere safe.";
+      renderBackupInfo();
+    } catch (e) { st.textContent = "Couldn't create the backup. Try again."; }
+  }
+  async function restoreBackup(file, st) {
+    try {
+      const data = JSON.parse(await file.text());
+      if (!data || data.app !== "regrowth-log" || !Array.isArray(data.habits) || typeof data.days !== "object") throw new Error("bad");
+      const has = Object.keys(S.days).length || S.photos.length;
+      if (has && !confirm("Restoring replaces everything on this device with the backup from " + (data.exported ? data.exported.slice(0, 10) : "the file") + ". Continue?")) { st.textContent = ""; return; }
+      st.textContent = "Restoring…";
+      const db = await idb();
+      await new Promise((res, rej) => {
+        const t = db.transaction(["kv", "days", "photos"], "readwrite");
+        t.objectStore("days").clear(); t.objectStore("photos").clear();
+        t.objectStore("kv").put(data.habits, "habits");
+        for (const k in data.days) if (/^\d{4}-\d{2}-\d{2}$/.test(k)) t.objectStore("days").put(data.days[k], k);
+        t.oncomplete = res; t.onerror = () => rej(t.error);
+      });
+      for (const p of data.photos || []) {
+        if (typeof p.data !== "string" || !p.data.startsWith("data:image/")) continue;
+        await photoPut({ id: p.id || uid(), date: p.date, area: p.area, added: p.added || 0, blob: await dataUrlToBlob(p.data) });
+      }
+      await load();
+      st.textContent = "Backup restored.";
+    } catch (e) { st.textContent = "That file isn't a Regrowth Log backup, or it's damaged."; }
+  }
+
+  // ---------- events ----------
+  $("prev").onclick = () => { S.view = add(S.view, -1); render(); };
+  $("next").onclick = () => { S.view = add(S.view, 1); render(); };
+  $("gotoday").onclick = () => { S.view = S.today; render(); };
+  document.addEventListener("click", e => {
+    const item = e.target.closest("button.item[data-id]");
+    if (item && !item.disabled) {
+      const id = item.dataset.id, it = items().find(x => x.id === id);
+      edit(S.view, d => {
+        d.done[id] = !d.done[id];
+        if (it && it.h.roller) {
+          if (d.done[id]) d.rollerAt = (S.view === S.today ? new Date() : new Date(parse(S.view).setHours(21, 30))).toISOString();
+          else if (!it.h.slots.some((_, i) => d.done[it.h.id + "_" + i])) d.rollerAt = null;
+        }
+      });
+      return;
+    }
+    const sh = e.target.closest("button[data-shed]");
+    if (sh && !sh.disabled) { const v = +sh.dataset.shed; edit(S.view, d => { d.shed = d.shed === v ? null : v; }); return; }
+    const sr = e.target.closest("button[data-stress]");
+    if (sr && !sr.disabled) { const v = +sr.dataset.stress; edit(S.view, d => { d.stress = d.stress === v ? null : v; }); return; }
+    const dt = e.target.closest("[data-day-toggle]");
+    if (dt) { dt.setAttribute("aria-pressed", dt.getAttribute("aria-pressed") === "true" ? "false" : "true"); return; }
+    const rm = e.target.closest("[data-remove]");
+    if (rm) { rm.closest(".habit").remove(); $("routine-state").textContent = "Removed. Press Save routine to keep the change."; return; }
+    const dp = e.target.closest("[data-del-photo]");
+    if (dp) {
+      if (!confirm("Delete this photo from this device? This can't be undone unless you have a backup.")) return;
+      photoDel(dp.dataset.delPhoto).then(async () => { S.photos = await allPhotos(); renderPhotos(); renderBackupInfo(); });
+      return;
+    }
+    if (e.target.closest('[data-action="backup"]')) { downloadBackup(); return; }
+    const day = e.target.closest("[data-day]");
+    if (day) { S.view = day.dataset.day; render(); if (day.closest("#strands")) $("today").scrollIntoView({ behavior: "smooth", block: "start" }); }
+  });
+  document.addEventListener("change", e => {
+    if (e.target.id === "rolltime" && e.target.value) {
+      const [h, m] = e.target.value.split(":").map(Number);
+      edit(S.view, d => { const t = parse(S.view); t.setHours(h, m, 0, 0); d.rollerAt = t.toISOString(); });
+    }
+    if (e.target.matches('#habits [data-k="color"]')) e.target.closest(".habit").querySelector(".habit-top").style.setProperty("--c", "var(--" + e.target.value + ")");
+  });
+  let noteTimer, noteDay;
+  $("note").addEventListener("input", e => {
+    const s = S.view, v = e.target.value; noteDay = s;
+    clearTimeout(noteTimer); setSave("Typing…");
+    noteTimer = setTimeout(() => { noteTimer = null; edit(s, d => { d.note = v; }); }, 600);
+  });
+  $("note").addEventListener("blur", e => {
+    if (!noteTimer) return;
+    clearTimeout(noteTimer); noteTimer = null;
+    const v = e.target.value; edit(noteDay, d => { d.note = v; });
+  });
+  $("photo-file").addEventListener("change", async e => {
+    const f = e.target.files && e.target.files[0], st = $("photo-state");
+    if (!f) return;
+    try {
+      st.textContent = "Saving…";
+      const blob = await shrink(f);
+      await photoPut({ id: uid(), date: S.today, area: $("area").value, added: Date.now(), blob });
+      S.photos = await allPhotos(); renderPhotos(); renderBackupInfo();
+      st.textContent = "Added";
+    } catch (err) { st.textContent = "Couldn't save that photo. Try another image."; }
+    e.target.value = "";
+  });
+  // Resize big phone photos so storage and backups stay small.
+  async function shrink(file) {
+    try {
+      const bmp = await createImageBitmap(file);
+      const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+      if (scale === 1 && file.size < 1.5e6) return file;
+      const c = document.createElement("canvas"); c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
+      c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+      return await new Promise(res => c.toBlob(b => res(b || file), "image/jpeg", 0.85));
+    } catch (_) { return file; }
+  }
+  $("backup").onclick = downloadBackup;
+  $("restore").addEventListener("change", e => { const f = e.target.files[0]; if (f) restoreBackup(f, $("bk-state")); e.target.value = ""; });
+  $("restore-first").addEventListener("change", e => { const f = e.target.files[0]; if (f) restoreBackup(f, $("routine-state")); e.target.value = ""; });
+  $("add-habit").onclick = () => {
+    const h = { id: uid(), name: "", hint: "", color: "teal", slots: [{ part: "morning", win: DEFAULT_WIN.morning }], days: ALL.slice(), scalp: false, roller: false, start: S.today };
+    if (!document.querySelector("#habits .habit")) $("habits").innerHTML = "";
+    const card = habitCard(h); $("habits").append(card); card.querySelector('[data-k="name"]').focus();
+  };
+  $("save-routine").onclick = async () => {
+    const list = readEditor(), st = $("routine-state");
+    if (list.some(h => !h.slots.length)) { st.textContent = "Each habit needs at least one time of day."; return; }
+    if (list.some(h => !h.days.some(Boolean))) { st.textContent = "Each habit needs at least one day."; return; }
+    if (list.filter(h => h.roller).length > 1) { st.textContent = "Only one habit can be the derma roller."; return; }
+    S.habits = list; await kvSet("habits", list);
+    st.textContent = "Routine saved."; render(); renderEditor();
+  };
+  async function startWith(list) { S.habits = list; await kvSet("habits", list); await load(); }
+  $("use-template").onclick = () => startWith(template(today()));
+  $("use-empty").onclick = async () => { await startWith([]); $("routine-panel").open = true; };
+
+  let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(renderStrands, 150); });
+  setInterval(() => { if (today() !== S.today) { const was = S.view === S.today; S.today = today(); if (was) S.view = S.today; render(); } }, 60000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && today() !== S.today) { S.today = today(); S.view = S.today; render(); } });
+
+  // ---------- boot ----------
+  async function load() {
+    const habits = await kvGet("habits");
+    if (!habits) { $("onboard").hidden = false; $("app").hidden = true; return; }
+    S.habits = habits; S.days = await allDays(); S.photos = await allPhotos(); S.lastBackup = (await kvGet("lastBackup")) || null;
+    $("onboard").hidden = true; $("app").hidden = false;
+    render(); renderEditor();
+    if (navigator.storage && navigator.storage.persist) {
+      try {
+        const ok = (await navigator.storage.persisted()) || (await navigator.storage.persist());
+        $("persist-state").textContent = ok ? "This browser has agreed to keep your log permanently." : "This browser may clear stored data when the device is low on space. Install the app to your home screen and keep backups.";
+      } catch (_) {}
+    }
+  }
+  if (!("indexedDB" in window)) { document.body.innerHTML = "<p style='padding:24px'>This browser can't store data. Try Chrome, Safari, Edge or Firefox, and not a private window.</p>"; return; }
+  load().catch(() => { $("onboard").hidden = false; $("routine-state").textContent = "Storage is blocked in this browser (private window?)."; });
+  if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+})();
+</script>
+</body>
+</html>
