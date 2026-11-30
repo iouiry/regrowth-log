@@ -334,6 +334,7 @@ details[open] > summary::before { transform: rotate(90deg); }
 .onboard ul { margin: 0; padding-left: 20px; color: var(--muted); }
 .onboard .intro { display: flex; gap: 14px; align-items: center; }
 .onboard .intro h1 { font-size: 1.6rem; }
+.install-steps { margin: 0; padding-left: 34px; display: grid; gap: 6px; line-height: 1.45; }
 
 /* Panels rise in, staggered (from 40% opacity, never 0). */
 @keyframes rise { from { opacity: .4; transform: translateY(10px); } to { opacity: 1; transform: none; } }
@@ -424,7 +425,7 @@ kbd { font: inherit; font-size: .75rem; font-weight: 700; padding: 1px 6px; bord
     <p class="small muted">The hair regrowth routine: vitamin D3, zinc, rosemary 3× a day, scalp massage 2× a day, shampoo twice a week and a weekly derma roller session with cleaning steps.</p>
     <p class="small muted" id="onboard-state"></p>
   </section>
-  <div class="row" data-install-row hidden><button class="btn" data-install="1">Install app</button><span class="small muted">Opens in its own window, like any other app.</span></div>
+  <div class="row" data-install-row hidden><button class="btn" data-install="1">Install app</button><span class="small muted">Use it like any other app on your phone or computer.</span></div>
 </div>
 
 <div class="wrap" id="app" hidden>
@@ -1705,29 +1706,54 @@ kbd { font: inherit; font-size: .75rem; font-weight: 700; padding: 1px 6px; bord
   const isPhone = isIOS || isAndroid || /mobile/i.test(UA);
   const isFirefox = /firefox|fxios/i.test(UA);
   const isMacSafari = !isPhone && /safari/i.test(UA) && !/chrome|chromium|edg|firefox/i.test(UA);
+  // Links opened from a chat or social app show up in that app's own browser, which can't install anything.
+  const inAppBrowser = /FBAN|FBAV|Instagram|WhatsApp|Snapchat|Line\/|TikTok|Telegram|Claude\//i.test(UA);
   const installed = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
   let installEvt = null;
   function installTip() {
     if (installed()) return "Installed. It opens in its own window from your " + (isPhone ? "home screen." : "Start menu, taskbar or Dock.");
     if (installEvt) return isPhone ? "Install it to open it from your home screen like any other app." : "Install it to open it in its own window from your Start menu, taskbar or Dock.";
-    if (isIOS) return "To install on iPhone: open this page in Safari, tap the Share button, then Add to Home Screen.";
-    if (isAndroid) return "To install: open the browser menu ⋮ and tap Install app (or Add to Home screen).";
-    if (isMacSafari) return "To install on a Mac: in Safari, choose File → Add to Dock.";
-    if (isFirefox) return "Firefox can't install web apps on a computer. Open this page in Chrome or Edge to install it, or just bookmark it.";
-    return "To install on a computer: in Chrome or Edge, click the install icon at the right end of the address bar, or look for Install in the browser menu. It then opens in its own window.";
+    if (inAppBrowser) return "This page is open inside another app, which can't install it. Open the link in " + (isIOS ? "Safari" : "Chrome or Edge") + " first.";
+    return isPhone ? "Add it to your home screen to use it like an app." : "Install it to use it in its own window like any other app.";
+  }
+  // Step-by-step instructions for when the browser doesn't offer its own install prompt.
+  function installSteps() {
+    if (inAppBrowser) return [
+      isIOS ? "Tap the ⋯ or compass button in this app and choose Open in Safari (or copy the link and paste it into Safari)." : "Tap the ⋮ menu in this app and choose Open in Chrome (or copy the link and paste it into Chrome).",
+      "Then follow the install steps there."];
+    if (isIOS) return ["Tap the Share button (the square with an arrow) at the bottom of Safari, or at the top right in Chrome.", "Scroll down and tap Add to Home Screen.", "Tap Add. The yellow sprout icon appears on your home screen."];
+    if (isAndroid) return ["Tap the ⋮ menu at the top right of Chrome.", "Tap Install app (on some phones it's called Add to Home screen).", "Tap Install. The yellow sprout icon appears on your home screen."];
+    if (isMacSafari) return ["In the menu bar, choose File → Add to Dock.", "Click Add. It opens in its own window from the Dock."];
+    if (isFirefox) return ["Firefox can't install web apps on a computer.", "Open this page in Chrome or Edge and press Install app there, or just bookmark it in Firefox."];
+    return ["Look for the install icon at the right end of the address bar (a small screen with a down arrow) and click it.",
+      "No icon? Chrome: menu ⋮ → Cast, save, and share → Install page as app. Edge: menu ⋯ → Apps → Install this site as an app.",
+      "Click Install. It opens in its own window, and you can pin it to the taskbar."];
   }
   function renderInstall() {
     document.querySelectorAll("[data-install-tip]").forEach(el => { el.textContent = installTip(); });
-    document.querySelectorAll("[data-install-row]").forEach(el => { el.hidden = !installEvt || installed(); });
+    // The button is always there until the app is installed: it installs directly when the browser allows,
+    // and otherwise shows the steps for this device.
+    document.querySelectorAll("[data-install-row]").forEach(el => { el.hidden = installed(); });
+    document.querySelectorAll("[data-install]").forEach(b => { b.textContent = installEvt ? "Install app" : isPhone ? "How to install" : "Install app"; });
     const where = $("install-where"); if (where) where.textContent = installed() ? "Installed" : isPhone ? "Phone" : "Computer";
   }
   window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; renderInstall(); });
-  window.addEventListener("appinstalled", () => { installEvt = null; renderInstall(); });
+  window.addEventListener("appinstalled", () => { installEvt = null; document.querySelectorAll(".install-steps").forEach(n => n.remove()); renderInstall(); });
   document.addEventListener("click", async e => {
-    if (!e.target.closest("[data-install]") || !installEvt) return;
-    const ev = installEvt; installEvt = null;
-    try { await ev.prompt(); await ev.userChoice; } catch (_) {}
-    renderInstall();
+    const btn = e.target.closest("[data-install]");
+    if (!btn) return;
+    if (installEvt) {
+      const ev = installEvt; installEvt = null;
+      try { await ev.prompt(); await ev.userChoice; } catch (_) {}
+      renderInstall();
+      return;
+    }
+    const row = btn.closest("[data-install-row]");
+    const open = row.nextElementSibling && row.nextElementSibling.classList.contains("install-steps");
+    if (open) { row.nextElementSibling.remove(); return; }
+    const box = document.createElement("ol"); box.className = "notice calm install-steps";
+    installSteps().forEach(t => { const li = document.createElement("li"); li.textContent = t; box.append(li); });
+    row.after(box);
   });
   renderInstall();
 
