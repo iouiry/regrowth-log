@@ -1705,6 +1705,8 @@ kbd { font: inherit; font-size: .75rem; font-weight: 700; padding: 1px 6px; bord
   const isAndroid = /android/i.test(UA);
   const isPhone = isIOS || isAndroid || /mobile/i.test(UA);
   const isFirefox = /firefox|fxios/i.test(UA);
+  // Opera and Opera GX on a computer don't support installing web apps (Opera on Android does).
+  const isOperaDesktop = !isPhone && /OPR\/|Opera|OPX\//i.test(UA);
   const isMacSafari = !isPhone && /safari/i.test(UA) && !/chrome|chromium|edg|firefox/i.test(UA);
   // Links opened from a chat or social app show up in that app's own browser, which can't install anything.
   const inAppBrowser = /FBAN|FBAV|Instagram|WhatsApp|Snapchat|Line\/|TikTok|Telegram|Claude\//i.test(UA);
@@ -1714,6 +1716,7 @@ kbd { font: inherit; font-size: .75rem; font-weight: 700; padding: 1px 6px; bord
     if (installed()) return "Installed. It opens in its own window from your " + (isPhone ? "home screen." : "Start menu, taskbar or Dock.");
     if (installEvt) return isPhone ? "Install it to open it from your home screen like any other app." : "Install it to open it in its own window from your Start menu, taskbar or Dock.";
     if (inAppBrowser) return "This page is open inside another app, which can't install it. Open the link in " + (isIOS ? "Safari" : "Chrome or Edge") + " first.";
+    if (isOperaDesktop) return "Opera can't install web apps on a computer. Open this page once in Microsoft Edge (already on every Windows PC) or Chrome to install it. You can keep using Opera for everything else.";
     return isPhone ? "Add it to your home screen to use it like an app." : "Install it to use it in its own window like any other app.";
   }
   // Step-by-step instructions for when the browser doesn't offer its own install prompt.
@@ -1725,6 +1728,11 @@ kbd { font: inherit; font-size: .75rem; font-weight: 700; padding: 1px 6px; bord
     if (isAndroid) return ["Tap the ⋮ menu at the top right of Chrome.", "Tap Install app (on some phones it's called Add to Home screen).", "Tap Install. The yellow sprout icon appears on your home screen."];
     if (isMacSafari) return ["In the menu bar, choose File → Add to Dock.", "Click Add. It opens in its own window from the Dock."];
     if (isFirefox) return ["Firefox can't install web apps on a computer.", "Open this page in Chrome or Edge and press Install app there, or just bookmark it in Firefox."];
+    if (isOperaDesktop) return [
+      "Opera and Opera GX can't install web apps on a computer.",
+      "Copy this page's address, open Microsoft Edge (it's already on Windows), and paste it there.",
+      "In Edge: menu ⋯ → Apps → Install this site as an app → Install. It opens in its own window and you can pin it to the taskbar. Opera stays your normal browser.",
+      "If you already logged days here in Opera: Progress → Backup → Download backup here, then Restore backup in the installed app."];
     return ["Look for the install icon at the right end of the address bar (a small screen with a down arrow) and click it.",
       "No icon? Chrome: menu ⋮ → Cast, save, and share → Install page as app. Edge: menu ⋯ → Apps → Install this site as an app.",
       "Click Install. It opens in its own window, and you can pin it to the taskbar."];

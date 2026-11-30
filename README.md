@@ -25,7 +25,7 @@ The app shows the right steps for your device under **Progress → Use it like a
 **Computer**
 - **Windows or Mac (Chrome / Edge):** click **Install app**, or the install icon at the right end of the address bar. It then opens in its own window from the Start menu, taskbar or Dock.
 - **Mac (Safari):** File → *Add to Dock*
-- **Firefox:** can't install web apps on a computer. Use Chrome or Edge, or just bookmark the page.
+- **Firefox, Opera or Opera GX:** can't install web apps on a computer. Open the link once in Edge (already on every Windows PC) or Chrome and install it there; you can keep your usual browser for everything else.
 
 On a computer the app uses a wider layout (sidebar, checklist and widgets side by side). Keyboard: ← → change day, T jumps to today, P opens Progress.
 
