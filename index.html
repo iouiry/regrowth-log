@@ -5,190 +5,377 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Regrowth Log</title>
 <meta name="description" content="A private, offline habit tracker for a hair regrowth routine. Your data stays on your device.">
-<meta name="theme-color" content="#f5f8f6">
+<meta name="theme-color" content="#f5f7fa">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400..800&display=swap">
 <style>
+/* Regrowth Log (offline app), "Daily Board" design, matching the claude.ai tracker.
+   On a computer the app is one white window on a cool grey page: a sidebar (brand, tabs, day counters),
+   the day's checklist as soft cards in the middle (done steps turn yellow), widget cards on the right.
+   On a phone it is one column. Urbanist everywhere; warm yellow accent, with the darker --accent-text for
+   any accent-colored text so it passes WCAG AA. Light by default, dark only via the toggle. */
 :root {
   color-scheme: light;
-  --bg: #f5f8f6; --surface: #ffffff; --surface-2: #f3f7f4; --ink: #1b2a22; --muted: #66766d; --line: #e0e8e3;
-  --accent: #2f7a55; --warn-bg: #fff3df; --warn-ink: #7a4a00; --rest: #8b958f;
-  --shed: #c0392f; --stress: #5a6aa0;
-  --amber: #c8900f; --blue: #2d66a8; --green: #2f8a57; --brown: #94602f; --purple: #7350b0; --red: #c0392f; --teal: #1d8a8a; --pink: #c04a86; --slate: #5a6aa0;
-  --font: "Hanken Grotesk", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --page: #e7ebf0; --bg: #f5f7fa; --surface: #ffffff; --surface-2: #f2f4f8;
+  --ink: #1f2430; --muted: #5b6375; --line: #e5e8ee; --line-strong: #d2d7e0;
+  --accent: #f9c33e; --accent-ink: #2a2310; --accent-soft: #fdf0c8; --accent-text: #8f5d00;
+  --done: #fcd462; --done-ink: #2a2310;
+  /* Habit colors (picked per habit in the routine editor) */
+  --amber: #b9840c; --blue: #2d66a8; --green: #2c8452; --brown: #8f5c2c; --purple: #7150ad;
+  --red: #bd3a30; --teal: #1d7472; --pink: #b8437f; --slate: #55659c;
+  --shed: #bd3a30; --stress: #55659c; --rest: #7d8981; --haircut: #1d7472; --roller: #bd3a30;
+  --warn-bg: #fff2dc; --warn-ink: #6e4300;
+  --s-autumn: #c0661f; --s-winter: #5d8fc0; --s-spring: #5fa35a; --s-summer: #d9a520;
+  --season-a: #f9c33e; --season-b: #8fc7b6; --sun: #b9840c;
+  --shadow: 0 1px 2px rgba(31, 36, 48, .04), 0 8px 24px rgba(31, 36, 48, .06);
+  --shadow-lg: 0 2px 6px rgba(31, 36, 48, .04), 0 30px 80px rgba(31, 36, 48, .10);
+  --radius: 20px; --radius-sm: 14px; --tap: 44px;
+  --font: "Urbanist", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
 }
+:root[data-rl-theme="dark"] {
+  color-scheme: dark;
+  --page: #111419; --bg: #171b22; --surface: #1e232c; --surface-2: #262c37;
+  --ink: #eef0f4; --muted: #a9b0bd; --line: #2c323d; --line-strong: #3b4351;
+  --accent: #f9c33e; --accent-ink: #1f1a0b; --accent-soft: #3a3220; --accent-text: #f9c33e;
+  --done: #f2c24a; --done-ink: #1f1a0b;
+  --amber: #f0b93a; --blue: #6aa3e6; --green: #5cc78a; --brown: #d29a63; --purple: #a888e6;
+  --red: #f06b5f; --teal: #5cc7c0; --pink: #e88ab8; --slate: #8f9de0;
+  --shed: #f06b5f; --stress: #8f9de0; --rest: #6f7a74; --haircut: #5cc7c0; --roller: #f06b5f;
+  --warn-bg: #33270f; --warn-ink: #f4c977;
+  --s-autumn: #e8873e; --s-winter: #7fb0e0; --s-spring: #7fcf78; --s-summer: #ecc24f;
+  --season-b: #5d9c8b; --sun: #f0b93a;
+  --shadow: none; --shadow-lg: none;
+}
+@media (pointer: fine) { :root { --tap: 36px; } }
+
+/* ---------- base ---------- */
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; background: var(--bg); min-height: 100%; }
 body {
-  margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 15px; line-height: 1.5;
+  margin: 0; min-height: 100vh; background: transparent; color: var(--ink); font-family: var(--font); font-size: 1rem; line-height: 1.55; font-weight: 500;
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-top: calc(20px + env(safe-area-inset-top, 0px)); padding-bottom: calc(48px + env(safe-area-inset-bottom, 0px));
+  padding-top: calc(20px + env(safe-area-inset-top, 0px)); padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px));
+  -webkit-font-smoothing: antialiased;
 }
 [hidden] { display: none !important; }
-.wrap { max-width: 1120px; margin: 0 auto; display: grid; gap: 20px; }
-h1, h2, h3 { font-weight: 600; margin: 0; text-wrap: balance; letter-spacing: -.015em; }
-h1 { font-size: clamp(1.5rem, 4vw, 1.9rem); line-height: 1.1; }
-h2 { font-size: 1.1rem; }
-h3 { font-size: .95rem; color: var(--muted); font-weight: 500; }
-.label { font-size: .8rem; color: var(--muted); font-weight: 500; }
-.muted { color: var(--muted); } .small { font-size: .84rem; }
+h1, h2, h3 { font-weight: 700; margin: 0; text-wrap: balance; letter-spacing: -.01em; color: var(--ink); }
+h1 { font-size: 1.2rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; }
+h2 { font-size: 1.15rem; line-height: 1.25; }
+h3 { font-size: 1rem; line-height: 1.3; }
 p { margin: 0; }
+.label { font-size: .875rem; color: var(--muted); font-weight: 500; }
+.muted { color: var(--muted); } .small { font-size: .875rem; }
+.num { font-variant-numeric: tabular-nums; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.num { font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; border-radius: 6px; }
+input, select, textarea { border: 1px solid var(--line-strong); background: var(--surface); border-radius: 10px; padding: 8px 10px; min-height: var(--tap); }
+textarea { width: 100%; min-height: 84px; resize: vertical; line-height: 1.45; }
+input:focus-visible, select:focus-visible, textarea:focus-visible { border-color: var(--accent-text); }
 
-.top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 24px; }
-.counters { display: flex; flex-wrap: wrap; gap: 8px; }
-.counter { display: grid; gap: 1px; padding: 8px 14px; border-radius: 12px; background: var(--surface); min-width: 104px; }
-.counter b { font-size: 1.05rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-.counter span { font-size: .74rem; color: var(--muted); }
-.counter i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
-
-.panel { background: var(--surface); border-radius: 16px; padding: 20px; display: grid; gap: 14px; min-width: 0; }
-.head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 16px; }
-.main { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 20px; align-items: start; }
-@media (max-width: 860px) { .main { grid-template-columns: minmax(0, 1fr); } }
-.side { display: grid; gap: 20px; min-width: 0; }
-
-.btn { border: 1px solid var(--line); background: var(--surface-2); border-radius: 10px; padding: 7px 14px; font-size: .88rem; font-weight: 600; }
-.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+/* ---------- buttons ---------- */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--tap); padding: 0 16px; border: 1px solid var(--line-strong); background: var(--surface); border-radius: 999px; font-size: .9375rem; font-weight: 700; color: var(--ink); transition: background .15s, border-color .15s; }
+.btn:hover:not(:disabled) { background: var(--surface-2); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 85%, var(--ink)); }
 .btn.danger { color: var(--red); }
-.btn:disabled { opacity: .4; cursor: default; }
-.iconbtn { width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); display: grid; place-items: center; font-size: 1rem; }
+.btn.small-btn { min-height: 32px; padding: 0 10px; font-size: .8125rem; }
+.btn:disabled { opacity: .45; cursor: default; }
+.iconbtn { width: 44px; height: 44px; border-radius: 999px; border: 1px solid transparent; background: var(--surface-2); display: grid; place-items: center; font-size: 1.1rem; color: var(--ink); }
 .iconbtn:disabled { opacity: .35; cursor: default; }
-.notice { border-radius: 12px; padding: 10px 12px; font-size: .88rem; background: var(--warn-bg); color: var(--warn-ink); }
-.notice.calm { background: var(--surface-2); color: var(--muted); border: 1px dashed var(--line); }
+.filebtn { position: relative; overflow: hidden; }
+.filebtn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; min-height: 0; }
+.chip { min-height: var(--tap); padding: 0 14px; border: 1px solid var(--line-strong); background: var(--surface); border-radius: 999px; font-size: .9rem; color: var(--ink); }
+.chip[aria-pressed="true"] { border-color: var(--c, var(--accent-text)); background: color-mix(in srgb, var(--c, var(--accent)) 13%, var(--surface)); font-weight: 700; }
+.chip:disabled { opacity: .55; cursor: default; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
-/* strands */
-.strands { overflow-x: auto; scrollbar-width: thin; }
-.strands svg { display: block; height: 150px; }
-.strand { transform-box: fill-box; transform-origin: bottom; animation: grow .9s cubic-bezier(.2,.7,.2,1) both; }
-@keyframes grow { from { transform: scaleY(.35); } to { transform: scaleY(1); } }
-.strand-hit { cursor: pointer; fill: transparent; }
-.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: .78rem; color: var(--muted); }
-.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+/* ---------- layout ---------- */
+.wrap { max-width: 1080px; margin: 0 auto; display: grid; gap: 20px; }
+.top { display: block; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.logo { width: 38px; height: 38px; border-radius: 50%; background: var(--accent); display: grid; place-items: center; flex-shrink: 0; }
+.logo svg { width: 20px; height: 20px; fill: none; stroke: var(--accent-ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.brand-sub { display: block; font-size: .8125rem; color: var(--muted); margin-top: 1px; }
+.brand-sub b { color: var(--accent-text); font-weight: 700; }
+.theme-btn { margin-left: auto; font-size: 1rem; }
+.side-label { font-size: 1rem; font-weight: 700; }
+.counters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.counters:empty { display: none; }
+.counter { display: grid; padding: 8px 12px; border-radius: 16px; background: var(--surface); box-shadow: var(--shadow); min-width: 0; }
+.counter b { font-size: 1.0625rem; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.counter span { font-size: .8125rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.counter i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); position: sticky; top: calc(8px + env(safe-area-inset-top, 0px)); z-index: 5; box-shadow: var(--shadow); width: 100%; max-width: 380px; justify-self: center; }
+.tabs button { min-height: 44px; border: 0; background: transparent; border-radius: 999px; font-weight: 700; font-size: .9375rem; color: var(--muted); }
+.tabs button:hover { color: var(--ink); }
+.tabs button[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); }
+.main[data-tab="today"] #progress { display: none !important; }
+.main[data-tab="progress"] #today { display: none !important; }
+#progress { display: block; columns: 2 380px; column-gap: 18px; }
+#progress > section { break-inside: avoid; margin-bottom: 18px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; display: grid; gap: 16px; min-width: 0; box-shadow: var(--shadow); }
+@media (min-width: 700px) { .panel { padding: 24px; } }
+.head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 16px; }
+.head p { color: var(--muted); font-size: .875rem; }
+.notice { border-radius: var(--radius-sm); padding: 12px 14px; font-size: .9375rem; line-height: 1.45; background: var(--warn-bg); color: var(--warn-ink); }
+.notice.calm { background: var(--surface-2); color: var(--muted); }
+.footer-note { text-align: center; }
 
-/* today */
-.day-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.day-nav h2 { font-size: 1.35rem; line-height: 1.2; }
-.navbtns { display: flex; gap: 6px; flex-shrink: 0; }
-.scorebar { display: flex; align-items: center; gap: 14px; }
-.ring { width: 64px; height: 64px; flex-shrink: 0; }
+/* ---------- Today ---------- */
+.summary-line { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; min-height: var(--tap); text-align: left; border: 0; background: var(--accent-soft); border-radius: 999px; padding: 8px 18px; font-size: .9rem; color: var(--muted); }
+.summary-line:empty { display: none; }
+.summary-line b { color: var(--ink); font-weight: 700; }
+.day-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.day-nav .when { display: grid; min-width: 0; }
+#day-kicker { font-size: 1.3rem; font-weight: 800; color: var(--ink); letter-spacing: -.025em; line-height: 1.15; }
+#day-title { font-size: 1.3rem; font-weight: 700; color: var(--accent-text); letter-spacing: -.025em; white-space: nowrap; }
+.navbtns { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+#gotoday { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+#gotoday:disabled { display: none; }
+.scorebar { display: flex; align-items: center; gap: 16px; background: var(--surface-2); border-radius: var(--radius); padding: 16px 18px; }
+.ring { width: 76px; height: 76px; flex-shrink: 0; }
 .ring circle { fill: none; stroke-width: 7; }
-.ring .track { stroke: var(--line); }
+.ring .track { stroke: var(--line-strong); }
 .ring .val { stroke: var(--accent); stroke-linecap: round; transition: stroke-dashoffset .5s ease; transform: rotate(-90deg); transform-origin: 50% 50%; }
-.ring text { font-size: 15px; fill: var(--ink); text-anchor: middle; dominant-baseline: central; font-family: var(--font); }
-.scorebar p { color: var(--muted); font-size: .88rem; }
+.ring text { font-family: var(--font); font-weight: 700; font-size: 15px; fill: var(--ink); text-anchor: middle; dominant-baseline: central; }
+.scorebar p { color: var(--muted); font-size: .9375rem; line-height: 1.45; }
 .scorebar strong { color: var(--ink); }
-.part { display: grid; gap: 0; }
-.part-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 6px 0 2px; }
-.item { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 4px; border: 0; border-bottom: 1px solid var(--line); background: transparent; text-align: left; width: 100%; }
-.item .dot { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--c); display: grid; place-items: center; color: #fff; font-size: .75rem; font-weight: 700; transition: background .2s; }
-.item[aria-pressed="true"] .dot { background: var(--c); }
-.item[aria-pressed="true"] .txt b { color: var(--muted); }
-.item .txt { display: grid; min-width: 0; }
-.item .txt b { font-weight: 500; overflow-wrap: anywhere; }
-.item .txt small { color: var(--muted); font-size: .8rem; }
-.item .win { font-size: .76rem; color: var(--muted); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.item .tag { display: inline-block; font-size: .72rem; font-weight: 500; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); margin-left: 6px; vertical-align: 1px; }
-.item.rest { cursor: default; border-bottom-style: dashed; opacity: .75; }
-.item.rest .dot { border-color: var(--rest); color: var(--rest); font-size: .7rem; }
-.item:disabled:not(.rest) { cursor: default; opacity: .6; }
-.rolltime { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: .85rem; color: var(--muted); padding: 8px 4px; }
-.rolltime input, .field input, .field select, textarea, .habit input[type="text"], .habit input[type="date"], .habit select { border: 1px solid var(--line); background: var(--surface-2); border-radius: 8px; padding: 6px 8px; }
-.logs { display: grid; gap: 14px; border-top: 1px solid var(--line); padding-top: 14px; }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .pausebar { display: grid; gap: 8px; }
 .pausebar:empty { display: none; }
 .pz-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.pz { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
-.pz-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; padding: 12px; border: 1px dashed var(--line); border-radius: 12px; }
-.pz-form label { display: grid; gap: 4px; font-size: .8rem; color: var(--muted); }
-.pz-form select, .pz-form input { border: 1px solid var(--line); background: var(--surface-2); border-radius: 8px; padding: 6px 8px; }
-.chip { border: 1px solid var(--line); background: var(--surface-2); border-radius: 999px; padding: 5px 12px; font-size: .84rem; }
-.chip[aria-pressed="true"] { border-color: var(--c); background: color-mix(in srgb, var(--c) 12%, var(--surface)); font-weight: 600; }
-.chip:disabled { opacity: .6; cursor: default; }
-.tips { display: grid; gap: 8px; }
-.daily-logs { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 3fr); gap: 14px; }
+.pz { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.pz-form { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; padding: 14px; border: 1px dashed var(--line-strong); border-radius: var(--radius-sm); }
+.pz-form label { display: grid; gap: 4px; font-size: .875rem; color: var(--muted); }
+#banner { display: grid; gap: 8px; }
+#banner:empty { display: none; }
+
+/* Checklist as a schedule: soft cards, done steps turn yellow, checks in a left gutter. */
+#parts { display: grid; gap: 22px; }
+#parts .part { display: grid; gap: 10px; position: relative; }
+.part-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.part-head h3 { font-size: .9375rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.part-head h3::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 9px; vertical-align: 2px; background: var(--accent); }
+.part-meta { display: flex; align-items: center; gap: 10px; font-size: .875rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.count { min-width: 44px; text-align: center; padding: 2px 10px; border-radius: 999px; background: var(--surface-2); color: var(--muted); font-weight: 700; font-size: .8125rem; }
+.count.all { background: var(--accent-soft); color: var(--accent-text); }
+.item { position: relative; display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: 14px; min-height: 64px; padding: 12px 14px; border: 0; border-radius: var(--radius-sm); background: var(--surface-2); text-align: left; width: 100%; transition: background .2s, transform .15s; }
+.item:hover:not(:disabled):not(.rest) { background: color-mix(in srgb, var(--surface-2) 92%, var(--ink)); }
+.item:active:not(:disabled):not(.rest) { transform: scale(.99); }
+.item .dot { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--c); background: var(--surface); display: grid; place-items: center; color: var(--surface); font-size: .8rem; font-weight: 800; }
+.item .txt { display: grid; gap: 1px; min-width: 0; }
+.item .txt b { font-weight: 700; font-size: 1rem; overflow-wrap: anywhere; }
+.item .txt small { color: var(--muted); font-size: .85rem; line-height: 1.35; }
+.item .win { font-size: .8125rem; font-weight: 600; color: var(--muted); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.item .tag { display: inline-block; font-size: .75rem; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: var(--surface); color: var(--muted); margin-left: 8px; vertical-align: 1px; }
+.item[aria-pressed="true"] { background: var(--done); color: var(--done-ink); }
+.item[aria-pressed="true"]:hover:not(:disabled) { background: color-mix(in srgb, var(--done) 90%, var(--done-ink)); }
+.item[aria-pressed="true"] .txt b { color: var(--done-ink); }
+.item[aria-pressed="true"] .txt small, .item[aria-pressed="true"] .win { color: color-mix(in srgb, var(--done-ink) 78%, var(--done)); }
+.item[aria-pressed="true"] .dot { background: var(--c); }
+.item[aria-pressed="true"] .tag { background: color-mix(in srgb, var(--done-ink) 10%, var(--done)); color: var(--done-ink); }
+.item.rest { cursor: default; background: transparent; border: 1.5px dashed var(--line-strong); }
+.item.rest .dot { border-color: var(--rest); color: var(--rest); background: transparent; font-size: .7rem; }
+.item.rest .txt b { color: var(--muted); }
+.item:disabled:not(.rest) { cursor: default; opacity: .6; }
+@media (min-width: 600px) {
+  #parts .part { padding-left: 30px; }
+  #parts .part-head { margin-left: -30px; }
+  .item::before { content: "–"; position: absolute; left: -24px; top: 50%; transform: translateY(-50%); font-size: .9rem; font-weight: 700; color: var(--line-strong); }
+  .item[aria-pressed="true"]::before { content: "✓"; color: var(--accent-text); }
+  .item.rest::before { content: "·"; }
+}
+.rolltime { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: .9rem; color: var(--muted); background: var(--surface-2); border-radius: var(--radius-sm); padding: 10px 14px; }
+
+/* Evening check-in */
+.logs { display: grid; gap: 14px; border-top: 1px solid var(--line); padding-top: 20px; }
+.daily-logs { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 3fr); gap: 16px; }
 @media (max-width: 560px) { .daily-logs { grid-template-columns: minmax(0, 1fr); } }
 .daily-logs > div { display: grid; gap: 8px; align-content: start; min-width: 0; }
 .scale { display: grid; gap: 6px; }
 .scale.five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .scale.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.scale button { border: 1px solid var(--line); background: var(--surface-2); border-radius: 10px; padding: 8px 2px; font-size: .76rem; display: grid; gap: 4px; justify-items: center; }
-.scale button[aria-pressed="true"] { border-color: var(--c); background: color-mix(in srgb, var(--c) 12%, var(--surface)); font-weight: 600; }
+.scale button { min-height: 64px; border: 1px solid var(--line-strong); background: var(--surface); border-radius: var(--radius-sm); padding: 8px 2px; font-size: .8125rem; line-height: 1.2; display: grid; gap: 6px; justify-items: center; align-content: center; }
+.scale button[aria-pressed="true"] { border-color: var(--c); background: color-mix(in srgb, var(--c) 12%, var(--surface)); font-weight: 700; }
+.scale button:disabled { cursor: default; opacity: .6; }
 .scale .marks { display: flex; gap: 2px; height: 14px; align-items: end; }
 .scale .marks i { width: 2px; border-radius: 2px; background: var(--c); }
 .scale .marks.dots { align-items: center; }
 .scale .marks.dots i { width: 6px; height: 6px; border-radius: 50%; }
-.scale .marks.dots i.off { background: var(--line); }
-textarea { width: 100%; min-height: 70px; resize: vertical; padding: 10px; border-radius: 10px; }
-.savestate { font-size: .78rem; color: var(--muted); min-height: 1.2em; }
+.scale .marks.dots i.off { background: var(--line-strong); }
+.savestate { font-size: .875rem; color: var(--muted); min-height: 1.3em; }
 
-/* week & bars */
-.seg { display: inline-flex; justify-self: start; border: 1px solid var(--line); border-radius: 10px; padding: 3px; gap: 3px; background: var(--surface-2); }
-.seg button { border: 0; background: transparent; border-radius: 7px; padding: 5px 12px; font-size: .82rem; color: var(--muted); }
-.seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(0, 0, 0, .08); }
-.weekdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
-.wd { display: grid; justify-items: center; gap: 4px; font-size: .72rem; color: var(--muted); padding: 6px 0; border-radius: 10px; border: 1px solid transparent; background: none; }
-.wd.is-view { border-color: var(--line); background: var(--surface-2); }
-.wd .pip { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; font-size: .66rem; color: var(--ink); font-variant-numeric: tabular-nums; }
-.wd .pip.full { background: var(--accent); border-color: var(--accent); color: #fff; }
-.wd .pip.part { border-color: var(--accent); }
-.bars { display: grid; gap: 10px; }
-.bar { display: grid; grid-template-columns: 110px minmax(0, 1fr) 86px; align-items: center; gap: 10px; font-size: .88rem; }
-.bar > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@media (max-width: 420px) { .bar { grid-template-columns: 84px minmax(0, 1fr) 76px; } }
-.bar .track { height: 10px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--line); overflow: hidden; }
-.bar .fill { display: block; height: 100%; background: var(--c); border-radius: 6px; }
-.bar .n { font-size: .8rem; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+/* Widget cards: header scene + journey */
+.hero-art { background: var(--surface-2); border-radius: var(--radius) var(--radius) 0 0; padding: 14px 12px 0; overflow: hidden; }
+.hero-art svg { display: block; width: 100%; height: 96px; overflow: visible; }
+.journey { background: var(--surface-2); border-radius: 0 0 var(--radius) var(--radius); padding: 12px 18px 16px; margin-top: calc(-1 * var(--gap, 18px)); display: grid; gap: 8px; }
+.journey-big { font-size: 1rem; font-weight: 800; }
+.journey-big span { color: var(--accent-text); }
+.journey-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; }
+.path { position: relative; height: 34px; margin: 0 6px; }
+.path-track { position: absolute; left: 0; right: 0; top: 12px; height: 8px; border-radius: 999px; overflow: hidden; display: flex; background: var(--line); }
+.path-track i { display: block; height: 100%; opacity: .32; }
+.path-done { position: absolute; left: 0; top: 12px; height: 8px; border-radius: 999px; overflow: hidden; }
+.path-done i { display: block; height: 100%; }
+.path-mark { position: absolute; top: 8px; width: 2px; height: 16px; border-radius: 2px; background: var(--ink); opacity: .45; transform: translateX(-1px); }
+.path-now { position: absolute; top: 4px; width: 24px; height: 24px; transform: translateX(-12px); border-radius: 50%; background: var(--accent); display: grid; place-items: center; box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 45%, transparent); }
+.path-now svg { width: 14px; height: 14px; fill: none; stroke: var(--accent-ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.path-legend { display: flex; justify-content: space-between; gap: 8px; font-size: .8125rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.path-legend span { white-space: nowrap; }
+.path-legend span:nth-child(2) { text-align: center; }
+.path-legend span:last-child { text-align: right; }
+.path-legend b { color: var(--ink); font-weight: 700; }
+.wx { animation: drift 2.8s cubic-bezier(.3,.6,.3,1) both; }
+@keyframes drift { from { transform: translate(-6px, -16px) rotate(-25deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.hero-strand { transform-box: fill-box; transform-origin: bottom; animation: grow 1s cubic-bezier(.2,.7,.2,1) both; }
 
-.insight { display: grid; gap: 12px; }
-.insight svg { display: block; width: 100%; height: auto; }
-.keyrow { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: .78rem; color: var(--muted); }
+/* ---------- Progress ---------- */
+.strands { overflow-x: auto; scrollbar-width: thin; }
+.strands svg { display: block; height: 150px; }
+.strand { transform-box: fill-box; transform-origin: bottom; animation: grow .9s cubic-bezier(.2,.7,.2,1) both; }
+@keyframes grow { from { transform: scaleY(.35); } to { transform: scaleY(1); } }
+.strand-hit { cursor: pointer; fill: transparent; }
+.legend, .keyrow { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: .8125rem; color: var(--muted); }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; background: var(--c); }
 .keyrow span::before { content: ""; display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: 3px; background: var(--c); }
-
-/* photos */
+.seg { display: inline-flex; justify-self: start; border: 1px solid var(--line); border-radius: 999px; padding: 3px; gap: 3px; background: var(--surface-2); }
+.seg button { min-height: calc(var(--tap) - 6px); border: 0; background: transparent; border-radius: 999px; padding: 0 14px; font-size: .875rem; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); font-weight: 700; box-shadow: 0 1px 3px rgba(0, 0, 0, .1); }
+.weekdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.wd { display: grid; justify-items: center; gap: 4px; min-height: 60px; align-content: center; font-size: .8125rem; color: var(--muted); padding: 6px 0; border-radius: var(--radius-sm); border: 1px solid transparent; background: none; }
+.wd:hover { background: var(--surface-2); }
+.wd.is-view { border-color: var(--line-strong); background: var(--surface-2); color: var(--ink); font-weight: 700; }
+.wd .pip { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line-strong); display: grid; place-items: center; font-size: .6875rem; color: var(--ink); font-variant-numeric: tabular-nums; font-weight: 700; }
+.wd .pip.full { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.wd .pip.some { border-color: var(--accent-text); }
+.bars { display: grid; gap: 12px; }
+.bar { display: grid; grid-template-columns: 112px minmax(0, 1fr) 88px; align-items: center; gap: 12px; font-size: .9375rem; font-weight: 600; }
+.bar > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar .track { height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.bar .fill { display: block; height: 100%; background: var(--c); border-radius: 999px; transition: width .5s ease; }
+.bar .n { font-size: .8125rem; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; font-weight: 500; }
+@media (max-width: 420px) { .bar { grid-template-columns: 88px minmax(0, 1fr) 78px; gap: 10px; } }
+.insight, .tips { display: grid; gap: 12px; }
+.insight svg { display: block; width: 100%; height: auto; }
+.timeline { list-style: none; margin: 0; padding: 0; display: grid; }
+.timeline li { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 14px; position: relative; padding-bottom: 16px; }
+.timeline li:not(:last-child)::before { content: ""; position: absolute; left: 7px; top: 18px; bottom: 0; width: 2px; background: var(--line); }
+.timeline .node { width: 16px; height: 16px; border-radius: 50%; border: 2.5px solid var(--c, var(--muted)); background: var(--surface); margin-top: 3px; }
+.timeline li.past .node { background: var(--c, var(--muted)); }
+.timeline b { font-weight: 700; }
+.timeline small { display: block; color: var(--muted); font-size: .875rem; }
+.timeline .when { font-size: .8125rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+/* Derma roller + haircut */
+.roller-box, .hc-box { display: grid; gap: 14px; }
+.roller-uses { display: flex; align-items: center; gap: 14px; }
+.roller-uses b { font-size: 1.6rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; }
+.roller-pips { display: flex; gap: 6px; }
+.roller-pips i { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--roller); }
+.roller-pips i.used { background: var(--roller); }
+.meta { color: var(--muted); font-size: .9375rem; }
+.hc-next { display: flex; align-items: center; gap: 14px; }
+.hc-next svg { width: 30px; height: 30px; flex-shrink: 0; fill: none; stroke: var(--haircut); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.hc-next b { display: block; font-size: 1.35rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; }
+.hc-next span { color: var(--muted); font-size: .9375rem; }
+.hc-track { height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.hc-track i { display: block; height: 100%; border-radius: 999px; background: var(--haircut); }
+.hc-track.over i { background: var(--red); }
+.form-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+.form-row label { display: grid; gap: 4px; font-size: .875rem; color: var(--muted); }
+/* Photos */
 .photos { display: grid; gap: 16px; }
 .cmp { display: grid; gap: 6px; }
+.cmp h3 { font-size: .9375rem; color: var(--muted); }
 .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.photo { display: grid; gap: 4px; font-size: .76rem; color: var(--muted); margin: 0; }
-.photo img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); max-width: 100%; }
-.photo-next { display: grid; place-items: center; text-align: center; aspect-ratio: 3 / 4; border: 1.5px dashed var(--line); border-radius: 10px; color: var(--muted); font-size: .8rem; padding: 10px; }
-.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.filebtn { position: relative; overflow: hidden; }
-.filebtn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-
-.journal { display: grid; gap: 10px; }
-.entry { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 10px; font-size: .88rem; }
-.entry .d { font-size: .76rem; color: var(--muted); padding-top: 2px; }
-.entry .lvl { font-size: .74rem; color: var(--shed); font-weight: 600; }
+.photo { display: grid; gap: 4px; font-size: .8125rem; color: var(--muted); margin: 0; }
+.photo img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); }
+.photo figcaption { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.photo-next { display: grid; place-items: center; text-align: center; aspect-ratio: 3 / 4; border: 1.5px dashed var(--line-strong); border-radius: 12px; color: var(--muted); font-size: .8125rem; padding: 10px; }
+/* Journal */
+.journal { display: grid; gap: 12px; }
+.entry { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px; font-size: .9375rem; }
+.entry .d { font-size: .8125rem; color: var(--muted); padding-top: 2px; font-variant-numeric: tabular-nums; }
 .entry p { overflow-wrap: anywhere; }
-
-/* routine editor */
+.entry .lvl { font-size: .8125rem; color: var(--shed); font-weight: 700; }
+/* Routine editor */
+details > summary { cursor: pointer; font-weight: 700; min-height: var(--tap); display: flex; align-items: center; gap: 8px; list-style: none; }
+details > summary::-webkit-details-marker { display: none; }
+details > summary::before { content: "›"; display: inline-block; font-size: 1.2rem; color: var(--muted); transition: transform .2s; }
+details[open] > summary::before { transform: rotate(90deg); }
 .habits { display: grid; gap: 12px; }
-.habit { border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: grid; gap: 10px; }
+.habit { border: 1px solid var(--line); background: var(--surface-2); border-radius: var(--radius-sm); padding: 14px; display: grid; gap: 12px; }
 .habit-top { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 10px; align-items: center; }
 .habit-top .sw { width: 18px; height: 18px; border-radius: 50%; background: var(--c); }
-.habit-top input { width: 100%; font-weight: 600; }
+.habit-top input { width: 100%; font-weight: 700; }
 .habit .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
-.habit label { display: grid; gap: 4px; font-size: .8rem; color: var(--muted); }
+.habit label { display: grid; gap: 4px; font-size: .875rem; color: var(--muted); }
 .habit .slots { display: grid; gap: 6px; }
-.habit .slot { display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: 8px; align-items: center; font-size: .85rem; }
-.habit .slot label { display: flex; gap: 6px; align-items: center; color: var(--ink); font-size: .85rem; }
+.habit .slot { display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: 8px; align-items: center; }
+.habit .slot label { display: flex; gap: 8px; align-items: center; color: var(--ink); font-size: .9rem; }
+.habit .slot input[type="checkbox"], .checks input[type="checkbox"] { min-height: 0; width: 18px; height: 18px; accent-color: var(--accent-text); }
 .habit .slot input[type="text"] { width: 100%; }
-.dayset { display: flex; flex-wrap: wrap; gap: 6px; }
-.dayset button { border: 1px solid var(--line); background: var(--surface-2); border-radius: 999px; padding: 4px 10px; font-size: .8rem; }
-.dayset button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
-.checks { display: grid; gap: 6px; }
-.checks label { display: flex !important; gap: 8px; align-items: flex-start; color: var(--ink) !important; font-size: .85rem !important; }
-.onboard { max-width: 640px; margin: 8vh auto 0; display: grid; gap: 16px; }
-.onboard .panel { gap: 16px; }
+.dayset { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.dayset button { min-height: 36px; border: 1px solid var(--line-strong); background: var(--surface); border-radius: 999px; padding: 0 12px; font-size: .85rem; font-weight: 600; }
+.dayset button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.checks { display: grid; gap: 8px; }
+.checks label { display: flex !important; gap: 10px; align-items: flex-start; color: var(--ink) !important; font-size: .9rem !important; }
+/* First run */
+.onboard { max-width: 640px; margin: 6vh auto 0; display: grid; gap: 16px; }
 .onboard ul { margin: 0; padding-left: 20px; color: var(--muted); }
+.onboard .intro { display: flex; gap: 14px; align-items: center; }
+.onboard .intro h1 { font-size: 1.6rem; }
+
+/* Panels rise in, staggered (from 40% opacity, never 0). */
+@keyframes rise { from { opacity: .4; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+#today, #progress > section { animation: rise .55s cubic-bezier(.2,.7,.2,1) both; }
+#today { animation-delay: 60ms; }
+#progress > section:nth-child(2) { animation-delay: 80ms; }
+#progress > section:nth-child(n+3) { animation-delay: 140ms; }
+
+/* ----- Phone and tablet: one column ----- */
+@media (max-width: 1099px) {
+  .side { display: contents; }
+  .top { order: 1; } .top-right { order: 2; } .tabs { order: 3; } .main { order: 4; } .footer-note { order: 5; }
+  .side-label { display: none; }
+  #today { display: grid; gap: 18px; --gap: 18px; }
+  .rail, .sched { display: contents; }
+  #backup-nudge { order: 0; } #summary-line { order: 1; } .hero-art { order: 2; } .journey { order: 3; } .day-nav { order: 4; } .scorebar { order: 5; }
+  #pausebar { order: 6; } #banner { order: 7; } #parts { order: 8; } .logs { order: 10; }
+  #backup-nudge:empty { display: none; }
+}
+@media (max-width: 560px) {
+  .hero-art svg { height: 72px; }
+  .path-legend { font-size: .75rem; }
+}
+
+/* ----- Computer: the app window ----- */
+@media (min-width: 1100px) {
+  html { background: var(--page); }
+  body { padding: 36px 32px 48px; }
+  .wrap { max-width: 1320px; grid-template-columns: 272px minmax(0, 1fr); gap: 0; background: var(--surface); border-radius: 32px; box-shadow: var(--shadow-lg); align-items: start; }
+  .side { background: var(--bg); border-radius: 32px 0 0 32px; padding: 32px 24px; display: grid; gap: 28px; align-content: start; align-self: stretch; }
+  .tabs { position: static; max-width: none; grid-template-columns: 1fr; box-shadow: none; background: transparent; border: 0; padding: 0; gap: 6px; justify-self: stretch; }
+  .tabs button { text-align: left; padding: 0 18px; min-height: 46px; }
+  .tabs button:hover { background: var(--surface); }
+  .top-right { display: grid; gap: 12px; }
+  .counters { grid-template-columns: 1fr; gap: 10px; }
+  .counter { padding: 14px 16px; }
+  .main { padding: 36px 40px 40px; min-width: 0; }
+  #today { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 36px; align-items: start; background: transparent; border: 0; box-shadow: none; padding: 0; }
+  .sched { display: grid; gap: 22px; min-width: 0; grid-column: 1; grid-row: 1; }
+  .rail { display: grid; gap: 16px; --gap: 16px; position: sticky; top: 24px; grid-column: 2; grid-row: 1; }
+  .rail .hero-art svg { height: auto; aspect-ratio: 600 / 100; }
+  #day-kicker, #day-title { font-size: 2rem; }
+  .logs { border-top: 0; background: var(--surface-2); border-radius: var(--radius); padding: 22px 24px; }
+  #progress { columns: 2 400px; column-gap: 22px; }
+  #progress > section { margin-bottom: 22px; }
+  .footer-note { grid-column: 1 / -1; padding: 0 0 24px; }
+}
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
@@ -197,9 +384,12 @@ textarea { width: 100%; min-height: 70px; resize: vertical; padding: 10px; borde
 
 <!-- First run: choose a starting routine -->
 <div class="onboard" id="onboard" hidden>
-  <div>
-    <h1>Regrowth Log</h1>
-    <p class="muted" style="margin-top:6px">A daily tracker for your hair routine: supplements, scalp care, shedding, stress and progress photos.</p>
+  <div class="intro">
+    <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 20v-8"/><path d="M12 13c-4 0-6.5-2.5-6.5-6.5 4 0 6.5 2.5 6.5 6.5zM12 11c0-3.6 2.2-6 6-6 0 3.6-2.4 6-6 6z"/></svg></span>
+    <div>
+      <h1>Regrowth Log</h1>
+      <p class="muted">A daily tracker for your hair routine: supplements, scalp care, shedding, stress and progress photos.</p>
+    </div>
   </div>
   <section class="panel">
     <h2>Your data stays on this device</h2>
@@ -211,80 +401,89 @@ textarea { width: 100%; min-height: 70px; resize: vertical; padding: 10px; borde
   </section>
   <section class="panel">
     <h2>Pick a starting routine</h2>
-    <p class="small muted">You can change every habit, time and day later.</p>
+    <p class="small muted">You can change every habit, time and day later in Progress → Edit my routine.</p>
     <div class="row">
       <button class="btn primary" id="use-template">Hair regrowth routine</button>
       <button class="btn" id="use-empty">Start empty</button>
       <span class="btn filebtn">Restore a backup<input type="file" id="restore-first" accept="application/json,.json" aria-label="Restore a backup file"></span>
     </div>
     <p class="small muted">The hair regrowth routine: vitamin D3, zinc, rosemary 3× a day, scalp massage 2× a day, shampoo twice a week and a weekly derma roller session with cleaning steps.</p>
+    <p class="small muted" id="onboard-state"></p>
   </section>
 </div>
 
 <div class="wrap" id="app" hidden>
-  <header class="top">
-    <h1>Regrowth Log</h1>
-    <div class="counters" id="counters"></div>
-  </header>
-
-  <div id="backup-nudge"></div>
-
-  <section class="panel">
-    <div class="head">
-      <h2>Every day is a strand</h2>
-      <p class="small muted">Taller strand = more of the routine done. Red dots show shedding. Tap a strand to open that day.</p>
-    </div>
-    <div class="strands" id="strands"></div>
-    <div class="legend">
-      <span style="--c: var(--green)">Routine done</span>
-      <span style="--c: var(--shed)">Shedding (bigger = more)</span>
-    </div>
-  </section>
-
-  <div class="main">
-    <section class="panel" id="today">
-      <div class="day-nav">
-        <div>
-          <span class="label" id="day-kicker">Today</span>
-          <h2 id="day-title"></h2>
-        </div>
-        <div class="navbtns">
-          <button class="iconbtn" id="prev" aria-label="Previous day">‹</button>
-          <button class="btn" id="gotoday">Today</button>
-          <button class="iconbtn" id="next" aria-label="Next day">›</button>
-        </div>
+  <div class="side">
+    <header class="top">
+      <div class="brand">
+        <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 20v-8"/><path d="M12 13c-4 0-6.5-2.5-6.5-6.5 4 0 6.5 2.5 6.5 6.5zM12 11c0-3.6 2.2-6 6-6 0 3.6-2.4 6-6 6z"/></svg></span>
+        <div><h1>Regrowth Log</h1><span class="brand-sub" id="brand-sub"></span></div>
+        <button class="iconbtn theme-btn" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode">🌙</button>
       </div>
-      <div class="scorebar">
-        <svg class="ring" viewBox="0 0 64 64" aria-hidden="true">
-          <circle class="track" cx="32" cy="32" r="27"></circle>
-          <circle class="val" id="ring-val" cx="32" cy="32" r="27" stroke-dasharray="169.6" stroke-dashoffset="169.6"></circle>
-          <text x="32" y="33" id="ring-text">0%</text>
-        </svg>
-        <p id="score-text"></p>
+    </header>
+    <nav class="tabs" role="tablist" aria-label="Sections">
+      <button role="tab" id="tab-today" aria-selected="true" aria-controls="today" data-tab="today">Today</button>
+      <button role="tab" id="tab-progress" aria-selected="false" aria-controls="progress" data-tab="progress">Progress</button>
+    </nav>
+    <div class="top-right">
+      <h2 class="side-label">Day counters</h2>
+      <div class="counters" id="counters"></div>
+    </div>
+  </div>
+
+  <div class="main" id="main" data-tab="today">
+    <section class="panel" id="today" aria-labelledby="day-title">
+      <div class="rail">
+        <button class="summary-line" id="summary-line" data-tab="progress"></button>
+        <div class="scorebar">
+          <svg class="ring" viewBox="0 0 64 64" aria-hidden="true">
+            <circle class="track" cx="32" cy="32" r="27"></circle>
+            <circle class="val" id="ring-val" cx="32" cy="32" r="27" stroke-dasharray="169.6" stroke-dashoffset="169.6"></circle>
+            <text x="32" y="33" id="ring-text">0%</text>
+          </svg>
+          <p id="score-text"></p>
+        </div>
+        <div class="hero-art" id="hero-art"></div>
+        <div class="journey" id="journey" hidden></div>
       </div>
-      <div id="pausebar" class="pausebar"></div>
-      <div id="banner"></div>
-      <div id="parts"></div>
-      <div class="logs">
-        <div class="daily-logs">
-          <div>
-            <span class="label">How much shedding today?</span>
-            <div class="scale five" id="shed" style="--c: var(--shed)"></div>
+      <div class="sched">
+        <div id="backup-nudge"></div>
+        <div class="day-nav">
+          <div class="when">
+            <span id="day-kicker">Today</span>
+            <h2 id="day-title"></h2>
           </div>
-          <div>
-            <span class="label">How stressed were you today?</span>
-            <div class="scale three" id="stress" style="--c: var(--stress)"></div>
+          <div class="navbtns">
+            <button class="iconbtn" id="prev" aria-label="Previous day">‹</button>
+            <button class="btn" id="gotoday">Today</button>
+            <button class="iconbtn" id="next" aria-label="Next day">›</button>
           </div>
         </div>
-        <span class="label">Any scalp reactions today?</span>
-        <div class="chips" id="reactions" style="--c: var(--red)"></div>
-        <label class="label" for="note">Note</label>
-        <textarea id="note" placeholder="Anything worth remembering: sleep, scalp feeling, hairs in the shower…"></textarea>
-        <div class="savestate" id="savestate" aria-live="polite"></div>
+        <div id="pausebar" class="pausebar"></div>
+        <div id="banner"></div>
+        <div id="parts"></div>
+        <div class="logs">
+          <div class="head"><h3>Evening check-in</h3><span class="label">Takes 20 seconds</span></div>
+          <div class="daily-logs">
+            <div>
+              <span class="label">How much shedding today?</span>
+              <div class="scale five" id="shed" style="--c: var(--shed)"></div>
+            </div>
+            <div>
+              <span class="label">How stressed were you today?</span>
+              <div class="scale three" id="stress" style="--c: var(--stress)"></div>
+            </div>
+          </div>
+          <span class="label">Any scalp reactions today?</span>
+          <div class="chips" id="reactions" style="--c: var(--red)"></div>
+          <label class="label" for="note">Note</label>
+          <textarea id="note" placeholder="Anything worth remembering: sleep, scalp feeling, hairs in the shower…"></textarea>
+          <div class="savestate" id="savestate" aria-live="polite"></div>
+        </div>
       </div>
     </section>
 
-    <div class="side">
+    <div id="progress" aria-label="Progress">
       <section class="panel">
         <div class="head"><h2>This week</h2><span class="label" id="week-range"></span></div>
         <div class="weekdays" id="weekdays"></div>
@@ -294,6 +493,28 @@ textarea { width: 100%; min-height: 70px; resize: vertical; padding: 10px; borde
         </div>
         <div class="bars" id="bars"></div>
         <p class="small muted" id="week-tip"></p>
+      </section>
+
+      <section class="panel">
+        <div class="head">
+          <h2>Every day is a strand</h2>
+          <p>Taller strand = more of the routine done. Red dots show shedding. Tap a strand to open that day.</p>
+        </div>
+        <div class="strands" id="strands"></div>
+        <div class="legend">
+          <span style="--c: var(--green)">Routine done</span>
+          <span style="--c: var(--shed)">Shedding (bigger = more)</span>
+        </div>
+      </section>
+
+      <section class="panel" id="roller-panel" hidden>
+        <div class="head"><h2>Derma roller</h2><span class="label">New one every 4 weeks</span></div>
+        <div class="roller-box" id="roller-box"></div>
+      </section>
+
+      <section class="panel">
+        <div class="head"><h2>Haircut</h2><span class="label" id="hc-every"></span></div>
+        <div class="hc-box" id="haircut-box"></div>
       </section>
 
       <section class="panel">
@@ -310,13 +531,18 @@ textarea { width: 100%; min-height: 70px; resize: vertical; padding: 10px; borde
         <div class="head"><h2>Progress photos</h2><span class="label">Every 4 weeks</span></div>
         <p class="small muted">Same spot, same light, same angle, dry hair. Photos stay on this device.</p>
         <div class="row">
-          <select id="area" aria-label="Photo area" class="btn" style="font-weight:500">
+          <select id="area" aria-label="Photo area">
             <option>Hairline</option><option>Crown</option><option>Top</option><option>Sides</option>
           </select>
           <span class="btn filebtn">Add photo<input type="file" id="photo-file" accept="image/*" aria-label="Add progress photo"></span>
           <span class="small muted" id="photo-state"></span>
         </div>
         <div class="photos" id="photos"></div>
+      </section>
+
+      <section class="panel">
+        <h2>Milestones</h2>
+        <ol class="timeline" id="timeline"></ol>
       </section>
 
       <section class="panel">
@@ -337,7 +563,7 @@ textarea { width: 100%; min-height: 70px; resize: vertical; padding: 10px; borde
 
       <section class="panel">
         <details id="routine-panel">
-          <summary><b>Edit my routine</b></summary>
+          <summary>Edit my routine</summary>
           <div style="display:grid;gap:12px;margin-top:12px">
             <p class="small muted">Name each habit, pick when you do it and on which days. "Touches the scalp" habits pause for 24 hours after a derma roller session.</p>
             <div class="habits" id="habits"></div>
@@ -351,12 +577,35 @@ textarea { width: 100%; min-height: 70px; resize: vertical; padding: 10px; borde
       </section>
     </div>
   </div>
-  <p class="small muted" style="text-align:center">Regrowth Log keeps everything on your device. This is a habit tracker, not medical advice.</p>
+  <p class="small muted footer-note">Regrowth Log keeps everything on your device. This is a habit tracker, not medical advice.</p>
 </div>
 
 <script>
 (() => {
   "use strict";
+  const $ = id => document.getElementById(id);
+
+  // ---------- light / dark mode (remembered on this device) ----------
+  function applyTheme(mode) {
+    const dark = mode === "dark";
+    if (dark) document.documentElement.setAttribute("data-rl-theme", "dark");
+    else document.documentElement.removeAttribute("data-rl-theme");
+    const b = $("theme-toggle");
+    b.textContent = dark ? "☀️" : "🌙";
+    b.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
+    b.title = b.getAttribute("aria-label");
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.content = dark ? "#171b22" : "#f5f7fa";
+  }
+  let savedTheme = "light";
+  try { savedTheme = localStorage.getItem("rl-theme") === "dark" ? "dark" : "light"; } catch (_) {}
+  applyTheme(savedTheme);
+  $("theme-toggle").addEventListener("click", () => {
+    const next = document.documentElement.getAttribute("data-rl-theme") === "dark" ? "light" : "dark";
+    applyTheme(next);
+    try { localStorage.setItem("rl-theme", next); } catch (_) {}
+  });
+
   // ---------- dates ----------
   const pad = n => String(n).padStart(2, "0");
   const ymd = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
@@ -373,7 +622,27 @@ textarea { width: 100%; min-height: 70px; resize: vertical; padding: 10px; borde
   const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
   const clone = o => JSON.parse(JSON.stringify(o == null ? {} : o));
   const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
-  const $ = id => document.getElementById(id);
+  const plural = (n, one, many) => n + " " + (n === 1 ? one : many);
+
+  // ---------- seasons (northern hemisphere, by calendar date) ----------
+  const md = s => { const d = parse(s); return (d.getMonth() + 1) * 100 + d.getDate(); };
+  const seasonOf = s => { const m = md(s); return m >= 1221 || m < 320 ? "winter" : m < 621 ? "spring" : m < 922 ? "summer" : "autumn"; };
+  function seasonLabel(s) {
+    const m = md(s), k = seasonOf(s);
+    if (k === "autumn") return m < 1101 ? "Early autumn" : "Late autumn";
+    if (k === "winter") return m >= 1221 || m < 120 ? "Early winter" : m < 220 ? "Midwinter" : "Late winter";
+    if (k === "spring") return m < 420 ? "Early spring" : m < 520 ? "Mid-spring" : "Late spring";
+    return m < 801 ? "Early summer" : "Late summer";
+  }
+  function seasonStartsAfter(s, until) {
+    const out = [], y = parse(s).getFullYear();
+    for (const yy of [y, y + 1, y + 2]) for (const [mm, dd, k] of [[3, 20, "spring"], [6, 21, "summer"], [9, 22, "autumn"], [12, 21, "winter"]]) {
+      const d = yy + "-" + pad(mm) + "-" + pad(dd);
+      if (d > s && d <= until) out.push([k, d]);
+    }
+    return out.sort((a, b) => a[1] < b[1] ? -1 : 1);
+  }
+  const cap = s => s[0].toUpperCase() + s.slice(1);
 
   // ---------- storage (IndexedDB) ----------
   let dbp;
@@ -446,7 +715,8 @@ textarea { width: 100%; min-height: 70px; resize: vertical; padding: 10px; borde
   const reactionsOf = d => (d && Array.isArray(d.scalp) ? d.scalp.filter(k => REACT_NAME[k]) : []);
 
   // ---------- state ----------
-  const S = { habits: [], days: {}, photos: [], pauses: [],view: today(), today: today(), lastBackup: null, urls: {} };
+  // settings: { haircut: { last, history[], weeks }, roller: { since, history[] } }
+  const S = { habits: [], days: {}, photos: [], pauses: [], settings: {}, view: today(), today: today(), lastBackup: null, urls: {} };
   const dayDoc = s => S.days[s] || null;
   const isDone = (s, id) => !!(S.days[s] && S.days[s].done && S.days[s].done[id]);
   const items = () => S.habits.flatMap(h => h.slots.map((sl, i) => ({ id: h.id + "_" + i, h, part: sl.part, win: sl.win })));
@@ -455,7 +725,7 @@ textarea { width: 100%; min-height: 70px; resize: vertical; padding: 10px; borde
   function rollerScheduled(s) { return rollerHabits().some(h => h.days[dow(s)] && (!h.start || s >= h.start)); }
   const rolled = s => rollerScheduled(s) && (rollerDone(s) || s >= S.today);
 
-  // due | rest | soon | off
+  // due | optional | rest | soon | off
   function status(it, s) {
     const h = it.h;
     if (!h.days[dow(s)]) return "off";
@@ -493,6 +763,11 @@ textarea { width: 100%; min-height: 70px; resize: vertical; padding: 10px; borde
     const d = dayDoc(s); if (!d || !d.rollerAt) return null;
     const t = new Date(d.rollerAt); return isNaN(t) ? null : new Date(t.getTime() + 864e5);
   }
+  async function saveSettings(patch) {
+    const next = Object.assign({}, S.settings, patch);
+    await kvSet("settings", next);
+    S.settings = next;
+  }
 
   // ---------- saving ----------
   let saveTimer;
@@ -508,19 +783,221 @@ textarea { width: 100%; min-height: 70px; resize: vertical; padding: 10px; borde
     catch (e) { setSave("Couldn't save on this device. Is storage full or blocked? Download a backup to be safe."); }
   }
 
-  // ---------- render: header & strands ----------
+  // ---------- journey (first habit start → 6-month review) ----------
+  function journeyStart() {
+    const st = S.habits.map(h => h.start).filter(Boolean).sort();
+    if (st.length) return st[0];
+    const keys = Object.keys(S.days).sort();
+    return keys[0] || null;
+  }
+  function journeyInfo() {
+    const st = journeyStart();
+    if (!st) return null;
+    const end = add(st, 182), mid = add(st, 91), t = S.today;
+    const day = diff(st, t) + 1;
+    // Earned growth: each past day adds the share of the routine done (paused days count half).
+    let earned = 0;
+    for (let s = st; s <= t && s <= end; s = add(s, 1)) {
+      if (pauseOf(s)) { earned += 0.5; continue; }
+      const sc = score(s); if (sc.due) earned += sc.pct;
+    }
+    return { st, end, mid, day, week: Math.max(1, Math.floor((day - 1) / 7) + 1), earned };
+  }
+  function renderJourney() {
+    const box = $("journey"), sub = $("brand-sub"), j = journeyInfo(), t = S.today;
+    if (!j) { box.hidden = true; sub.innerHTML = `<b>${esc(seasonLabel(t))}</b>`; return; }
+    const total = diff(j.st, j.end), before = j.day < 1, after = t > j.end;
+    sub.innerHTML = `<b>${esc(seasonLabel(t))}</b> · ${before ? "Starts " + esc(fmtShort(j.st)) : after ? "Journey complete" : "Week " + Math.min(j.week, 26) + " of 26"}`;
+    const cuts = [[seasonOf(j.st), j.st], ...seasonStartsAfter(j.st, j.end)];
+    const segs = cuts.map(([k, d], i) => {
+      const to = i + 1 < cuts.length ? cuts[i + 1][1] : j.end;
+      return `<i style="flex:${Math.max(diff(d, to), 0)} 0 0;background:var(--s-${k})"></i>`;
+    }).join("");
+    const p = before ? 0 : after ? 100 : Math.min(100, Math.max(0, diff(j.st, t) / total * 100));
+    const pos = v => (diff(j.st, v) / total * 100).toFixed(2) + "%";
+    const next = seasonStartsAfter(t, j.end)[0];
+    const left = diff(t, j.end);
+    const right = after ? "Time for the 6-month review" : next ? cap(next[0]) + " starts " + fmtShort(next[1]) : cap(seasonOf(t)) + " until the review";
+    const big = before ? "Starts in " + plural(1 - j.day, "day", "days")
+      : after ? "Day " + j.day + " <span>· review reached</span>"
+      : "Day " + j.day + ` <span>· ${left === 0 ? "review day" : plural(left, "day", "days") + " to the review"}</span>`;
+    box.innerHTML = `
+      <div class="journey-head"><span class="journey-big">${big}</span><span class="label">${esc(right)}</span></div>
+      <div class="path" role="img" aria-label="Journey ${Math.round(p)}% of the way from ${esc(fmt(j.st))} to the 6-month review on ${esc(fmt(j.end))}">
+        <div class="path-track">${segs}</div>
+        ${p > 0 ? `<div class="path-done" style="width:${p.toFixed(2)}%"><div style="display:flex;height:100%;width:${(10000 / p).toFixed(2)}%">${segs}</div></div>` : ""}
+        <span class="path-mark" style="left:${pos(j.mid)}"></span>
+        <span class="path-now" style="left:${p.toFixed(2)}%"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-9"/><path d="M12 13c-4 0-6.5-2.5-6.5-6.5 4 0 6.5 2.5 6.5 6.5zM12 11c0-3.6 2.2-6 6-6 0 3.6-2.4 6-6 6z"/></svg></span>
+      </div>
+      <div class="path-legend"><span>${esc(fmtShort(j.st))}</span><span>3-month photos <b>${esc(fmtShort(j.mid))}</b></span><span>Review <b>${esc(fmtShort(j.end))}</b></span></div>`;
+    box.hidden = false;
+  }
+
+  // Header scene: strands on a scalp line, taller as the day's steps get done and more of them as total
+  // consistency builds. Weather follows the season; the sky follows the time of day when looking at today.
+  function heroArt(s, pct, paused) {
+    const W = 600, H = 92;
+    const baseY = x => { const t = x / W; return (1 - t) * (1 - t) * 80 + 2 * (1 - t) * t * 60 + t * t * 80; };
+    const play = !S.heroPlayed; S.heroPlayed = true; // animate once, not on every tick
+    const wx = play ? ' class="wx"' : "";
+    const season = seasonOf(s), j = journeyInfo();
+    const n = 9 + Math.round(Math.min(1, (j ? j.earned : 0) / 120) * 17);
+    const hr = new Date().getHours();
+    const part = s !== S.today ? "day" : hr < 11 ? "morning" : hr < 18 ? "midday" : "night";
+    let sky = "";
+    if (part === "morning") sky = `<circle cx="505" cy="56" r="15" fill="var(--sun)" opacity=".85"/><path d="M470 56h-10M550 56h-10M505 31v-8M482 39l-6-6M528 39l6-6" stroke="var(--sun)" stroke-width="2.5" stroke-linecap="round" opacity=".7"/>`;
+    else if (part === "midday" || part === "day") sky = `<circle cx="510" cy="26" r="14" fill="var(--sun)" opacity=".85"/><path d="M510 4v-2M510 48v2M488 26h-2M532 26h2M494 10l-2-2M526 10l2-2M494 42l-2 2M526 42l2 2" stroke="var(--sun)" stroke-width="2.5" stroke-linecap="round" opacity=".7"/>`;
+    else sky = `<path d="M520 14a15 15 0 1 0 12 24 12 12 0 0 1-12-24z" fill="var(--muted)" opacity=".75"/><circle cx="470" cy="18" r="1.8" fill="var(--muted)"/><circle cx="560" cy="44" r="1.5" fill="var(--muted)"/><circle cx="445" cy="40" r="1.3" fill="var(--muted)"/><circle cx="575" cy="14" r="1.2" fill="var(--muted)"/>`;
+    let strands = ""; const tips = [];
+    const x0 = 70, x1 = 410;
+    for (let i = 0; i < n; i++) {
+      const x = x0 + i * ((x1 - x0) / (n - 1)) + (i % 2 ? 3 : -3), y = baseY(x);
+      const vary = 0.72 + ((i * 37) % 11) / 30, h = (8 + pct * 46) * vary, lean = ((i % 5) - 2) * 2.2;
+      tips.push([x + lean * 1.9, y - h]);
+      const delay = play ? ` style="animation-delay:${i * 35}ms"` : "";
+      strands += `<path${play ? ' class="hero-strand"' : ""}${delay} d="M${x.toFixed(1)} ${y.toFixed(1)} Q ${(x + lean).toFixed(1)} ${(y - h / 2).toFixed(1)} ${(x + lean * 1.9).toFixed(1)} ${(y - h).toFixed(1)}"/>`;
+    }
+    const leaf = "M0 0C3-4 9-4 12 0C9 4 3 4 0 0Z";
+    const W8 = (x, y, r, body, d) => `<g${wx}${play ? ` style="animation-delay:${d}ms"` : ""}><g transform="translate(${x} ${y}) rotate(${r})">${body}</g></g>`;
+    let weather = "";
+    if (season === "autumn") {
+      [[28, 30, 20, "--s-autumn"], [430, 56, -35, "--season-b"], [16, 70, 60, "--s-autumn"], [438, 18, 15, "--s-autumn"], [560, 78, -10, "--season-b"]]
+        .forEach(([x, y, r, c], i) => { weather += W8(x, y, r, `<path d="${leaf}" fill="var(${c})" opacity=".8"/>`, 200 + i * 220); });
+    } else if (season === "winter") {
+      [[24, 18, 2.2], [52, 44, 1.6], [12, 60, 1.4], [440, 22, 2], [462, 58, 1.5], [420, 44, 1.2], [578, 72, 1.6], [40, 72, 1.8], [580, 50, 1.2]]
+        .forEach(([x, y, r], i) => { weather += W8(x, y, 0, `<circle r="${r}" fill="var(--s-winter)" opacity=".75"/>`, 150 + i * 120); });
+    } else if (season === "spring") {
+      tips.filter((_, i) => i % 4 === 1).forEach(([x, y], i) => {
+        weather += W8(x.toFixed(1), y.toFixed(1), i * 25, [0, 72, 144, 216, 288].map(a => `<circle cx="${(3 * Math.cos(a * Math.PI / 180)).toFixed(2)}" cy="${(3 * Math.sin(a * Math.PI / 180)).toFixed(2)}" r="2.2" fill="var(--season-b)"/>`).join("") + `<circle r="1.4" fill="var(--sun)"/>`, 500 + i * 120);
+      });
+    }
+    const ground = season === "winter" ? "color-mix(in srgb, var(--s-winter) 16%, var(--surface))" : "color-mix(in srgb, var(--season-a) 22%, var(--surface))";
+    return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax meet" role="img" aria-label="Illustration: ${esc(seasonLabel(s).toLowerCase())}, ${n} hair strands, ${Math.round(pct * 100)}% grown today">
+      ${sky}
+      <path d="M0 80 Q300 60 600 80 V${H} H0 Z" fill="${ground}"/>
+      <path d="M0 80 Q300 60 600 80" fill="none" stroke="var(--line-strong)" stroke-width="2"/>
+      <g fill="none" stroke="${paused ? "var(--muted)" : "var(--accent)"}" stroke-width="3" stroke-linecap="round"${paused ? ' stroke-dasharray="3 5"' : ""}>${strands}</g>
+      ${weather}
+    </svg>`;
+  }
+
+  // ---------- derma roller replacement ----------
+  // Shown only when one habit is marked as the derma roller. Uses are counted from its ticks since the
+  // current roller's start, and a new roller is due after 4 uses or 4 weeks, whichever comes first.
+  const ROLLER_USES = 4, ROLLER_DAYS = 28;
+  function rollerInfo() {
+    if (!rollerHabits().length) return null;
+    const r = S.settings.roller;
+    if (!r || !r.since) return { unset: true };
+    const uses = Object.keys(S.days).filter(k => k >= r.since && rollerDone(k)).length;
+    const replaceBy = add(r.since, ROLLER_DAYS);
+    return { since: r.since, uses, left: Math.max(0, ROLLER_USES - uses), replaceBy, due: uses >= ROLLER_USES || S.today >= replaceBy, history: Array.isArray(r.history) ? r.history : [] };
+  }
+  let rollerConfirm = false;
+  function renderRoller() {
+    const panel = $("roller-panel"), el = $("roller-box"), info = rollerInfo();
+    panel.hidden = !info;
+    if (!info) return;
+    if (info.unset) {
+      el.innerHTML = `<p class="small muted">Tell the app when you started using your current roller, and it will count your sessions and remind you to replace it after 4 uses.</p><div><button class="btn" data-roller-new="1">I started this roller today</button></div>`;
+      return;
+    }
+    const pips = Array.from({ length: ROLLER_USES }, (_, i) => `<i class="${i < info.uses ? "used" : ""}"></i>`).join("");
+    const away = diff(S.today, info.replaceBy);
+    let html = `<div class="roller-uses"><b>${info.uses}/${ROLLER_USES}</b><span class="roller-pips" aria-label="${info.uses} of ${ROLLER_USES} uses">${pips}</span></div>
+      <p class="meta">Started ${esc(fmt(info.since))} · replace by ${esc(fmt(info.replaceBy))}${away > 0 ? " (in " + plural(away, "day", "days") + ")" : away === 0 ? " (today)" : ""}</p>`;
+    if (info.due) html += `<p class="notice">Time for a new roller. This one has ${plural(info.uses, "use", "uses")}${S.today >= info.replaceBy ? " and is 4 weeks old" : ""}. Use a fresh one at your next session, then tap the button below.</p>`;
+    else if (info.left === 1) html += `<p class="notice calm">One session left with this roller. Have a new one ready for the session after that.</p>`;
+    html += rollerConfirm
+      ? `<div class="row"><span class="small">Start counting a new roller from today?</span><button class="btn" data-roller-new="1">Yes, new roller</button><button class="btn" data-roller-cancel="1">Cancel</button></div>`
+      : `<div><button class="btn" data-roller-ask="1">I started a new roller</button></div>`;
+    if (info.history.length) {
+      const last = info.history[info.history.length - 1];
+      html += `<p class="small muted">Roller #${info.history.length + 1}. Previous one: ${esc(fmtShort(last.since))} – ${esc(fmtShort(last.until))}, ${plural(last.uses, "use", "uses")}.</p>`;
+    }
+    el.innerHTML = html;
+  }
+  async function startNewRoller() {
+    const info = rollerInfo();
+    const history = info && !info.unset ? info.history.concat({ since: info.since, until: S.today, uses: info.uses }) : [];
+    try { await saveSettings({ roller: { since: S.today, history } }); rollerConfirm = false; render(); }
+    catch (e) { $("roller-box").insertAdjacentHTML("beforeend", `<p class="notice">Couldn't save on this device. Try again.</p>`); }
+  }
+
+  // ---------- haircut reminder ----------
+  // Regular cuts keep the hair tidy enough that there's no reason to hide it under a hat.
+  const scissors = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6.5" r="3"/><circle cx="6" cy="17.5" r="3"/><path d="M8.5 8.2 20.5 18M8.5 15.8 20.5 6"/></svg>';
+  const hcWeeks = () => { const w = S.settings.haircut && +S.settings.haircut.weeks; return w >= 1 && w <= 12 ? w : 4; };
+  function haircutInfo() {
+    const h = S.settings.haircut;
+    if (!h || !h.last) return null;
+    const every = hcWeeks() * 7, next = add(h.last, every);
+    return { last: h.last, next, every, away: diff(S.today, next), since: diff(h.last, S.today), history: Array.isArray(h.history) ? h.history : [] };
+  }
+  function haircutReminder(onToday) {
+    const hc = haircutInfo();
+    if (!hc || hc.away > 3) return null;
+    const day = DAYS[dow(hc.next)] + ", " + fmtShort(hc.next);
+    const log = onToday ? " After the cut, tap \"I got a haircut\" in Progress." : "";
+    if (hc.away > 0) return ["calm", "Haircut due " + day + " (in " + plural(hc.away, "day", "days") + "). Book it now so you don't end up reaching for a hat." + log];
+    if (hc.away === 0) return ["calm", "Haircut day." + log];
+    return ["warn", "Haircut is " + plural(-hc.away, "day", "days") + " overdue (it's been " + hc.since + " days). Book one this week." + log];
+  }
+  let haircutForm = false;
+  function renderHaircut() {
+    const el = $("haircut-box"), hc = haircutInfo();
+    $("hc-every").textContent = "Every " + plural(hcWeeks(), "week", "weeks");
+    const weekOpts = [2, 3, 4, 5, 6, 8].map(w => `<option value="${w}" ${w === hcWeeks() ? "selected" : ""}>Every ${w} weeks</option>`).join("");
+    const form = (q, btn) => `<div class="form-row"><label>${q}<input type="date" id="hc-date" value="${S.today}" max="${S.today}"></label><label>How often<select id="hc-weeks">${weekOpts}</select></label><button class="btn primary" data-hc-save="1">${btn}</button>${hc ? `<button class="btn" data-hc-cancel="1">Cancel</button>` : ""}</div>`;
+    if (!hc) {
+      el.innerHTML = `<p class="small muted">Log your last haircut and the app will remind you when the next one is due, so you never wait 2–3 months and end up hiding your hair under a hat.</p>` + form("When was your last haircut?", "Save");
+      return;
+    }
+    const pct = Math.min(100, Math.max(0, hc.since / hc.every * 100));
+    const when = hc.away > 0 ? "in " + plural(hc.away, "day", "days") : hc.away === 0 ? "today" : plural(-hc.away, "day", "days") + " overdue";
+    let html = `<div class="hc-next">${scissors}<div><b>${esc(DAYS[dow(hc.next)] + ", " + fmtShort(hc.next))}</b><span>Next haircut, ${esc(when)}</span></div></div>
+      <div class="hc-track${hc.away < 0 ? " over" : ""}" role="img" aria-label="${hc.since} of ${hc.every} days since your last haircut"><i style="width:${pct.toFixed(1)}%"></i></div>
+      <p class="meta">Last cut ${esc(fmt(hc.last))} · ${hc.since === 0 ? "today" : plural(hc.since, "day", "days") + " ago"}</p>`;
+    const rem = haircutReminder(false);
+    if (rem) html += `<p class="notice${rem[0] === "calm" ? " calm" : ""}">${esc(rem[1])}</p>`;
+    html += haircutForm ? form("Date of the haircut", "Save haircut") : `<div><button class="btn" data-hc-open="1">I got a haircut</button></div>`;
+    if (hc.history.length) {
+      const all = hc.history.concat(hc.last).sort();
+      const gaps = all.slice(1).map((d, i) => diff(all[i], d));
+      const avgGap = Math.round(gaps.reduce((a, b) => a + b, 0) / gaps.length);
+      html += `<p class="small muted">${all.length} cuts logged · every ${avgGap} days on average (goal: ${hc.every}).</p>`;
+    }
+    el.innerHTML = html;
+  }
+  async function saveHaircut() {
+    const inp = $("hc-date"), v = inp && inp.value, weeks = +($("hc-weeks") || {}).value || hcWeeks();
+    if (!v || v > S.today) { if (inp) inp.focus(); return; }
+    const hc = haircutInfo();
+    let last = v, history = hc ? hc.history.slice() : [];
+    if (hc && v !== hc.last) {
+      // Keep every cut date; the newest becomes "last" (a late entry for an older date goes into history).
+      const all = Array.from(new Set(history.concat(hc.last, v))).sort();
+      last = all.pop(); history = all;
+    }
+    try { await saveSettings({ haircut: { last, history, weeks } }); haircutForm = false; render(); }
+    catch (e) { $("haircut-box").insertAdjacentHTML("beforeend", `<p class="notice">Couldn't save on this device. Try again.</p>`); }
+  }
+
+  // ---------- render: header ----------
   function renderCounters() {
-    $("counters").innerHTML = S.habits.filter(h => h.start && !h.roller).slice(0, 4).map(h => {
+    $("counters").innerHTML = S.habits.filter(h => h.start && !h.roller).slice(0, 3).map(h => {
       const n = diff(h.start, S.today) + 1;
       const big = n >= 1 ? "Day " + n : n === 0 ? "Tomorrow" : "In " + (1 - n) + " days";
       return `<div class="counter"><b>${esc(big)}</b><span><i style="background:var(--${esc(h.color)})"></i>${esc(h.name)}</span></div>`;
     }).join("");
   }
+
+  // ---------- render: strands ----------
   function renderStrands() {
     const box = $("strands");
     const keys = Object.keys(S.days).sort();
-    let from = keys.length ? keys[0] : S.today;
-    if (diff(from, S.today) < 27) from = add(S.today, -27);
+    let from = journeyStart() && (!keys.length || journeyStart() < keys[0]) ? journeyStart() : (keys[0] || S.today);
+    if (from > S.today || diff(from, S.today) < 27) from = add(S.today, -27);
     if (diff(from, S.today) > 400) from = add(S.today, -400);
     const n = diff(from, S.today) + 1;
     const avail = Math.max(box.clientWidth || 640, 280);
@@ -529,18 +1006,17 @@ textarea { width: 100%; min-height: 70px; resize: vertical; padding: 10px; borde
     let out = `<line x1="8" x2="${W - 8}" y1="${base + 1}" y2="${base + 1}" stroke="var(--line)" stroke-width="2"></line>`;
     for (let i = 0; i < n; i++) {
       const s = add(from, i), x = 12 + i * gap + gap / 2;
-      if (parse(s).getDate() === 1 || i === 0) out += `<text x="${x}" y="146" font-size="10" fill="var(--muted)" font-family="Hanken Grotesk, sans-serif">${MONTHS[parse(s).getMonth()]}</text>`;
-      const sc = score(s), logged = !!dayDoc(s);
-      const paused = !!pauseOf(s);
+      if (parse(s).getDate() === 1 || i === 0) out += `<text x="${x}" y="146" font-size="10" fill="var(--muted)" font-family="Urbanist, sans-serif">${MONTHS[parse(s).getMonth()]}</text>`;
+      const sc = score(s), logged = !!dayDoc(s), paused = !!pauseOf(s);
       const h = paused ? 12 : logged ? 6 + sc.pct * (maxH - 6) : 4;
       const lean = (i % 3 - 1) * 1.6;
-      const color = paused ? "var(--muted)" : logged && sc.done ? "var(--green)" : "var(--line)";
+      const color = paused ? "var(--muted)" : logged && sc.done ? "var(--green)" : "var(--line-strong)";
       const op = paused ? 0.6 : logged && sc.done ? (0.35 + 0.65 * sc.pct).toFixed(2) : 1;
       const dash = paused ? ` stroke-dasharray="2 3"` : "";
       const isView = s === S.view;
       out += `<rect class="strand-hit" x="${x - gap / 2}" y="0" width="${gap}" height="${H}" data-day="${s}"><title>${esc(fmt(s))}: ${Math.round(sc.pct * 100)}%</title></rect>`;
       out += `<path class="strand" style="animation-delay:${Math.min(i * 8, 900)}ms" d="M${x} ${base} Q ${x + lean} ${base - h / 2} ${x + lean * 1.8} ${base - h}" stroke="${color}" stroke-opacity="${op}" stroke-width="${isView ? 4 : 2.6}" stroke-linecap="round" fill="none"${dash}></path>`;
-      if (isView) out += `<circle cx="${x + lean * 1.8}" cy="${base - h - 7}" r="3" fill="var(--accent)"></circle>`;
+      if (isView) out += `<circle cx="${x + lean * 1.8}" cy="${base - h - 7}" r="3" fill="var(--accent-text)"></circle>`;
       const shed = dayDoc(s) && dayDoc(s).shed;
       if (shed) out += `<circle cx="${x}" cy="124" r="${(1.4 + shed * 0.75).toFixed(1)}" fill="var(--shed)" fill-opacity="${(0.35 + shed * 0.13).toFixed(2)}"></circle>`;
     }
@@ -559,22 +1035,31 @@ textarea { width: 100%; min-height: 70px; resize: vertical; padding: 10px; borde
     const sc = score(s);
     $("ring-val").setAttribute("stroke-dashoffset", (169.6 * (1 - sc.pct)).toFixed(1));
     $("ring-text").textContent = Math.round(sc.pct * 100) + "%";
-    const st = $("score-text");
-    const pz = pauseOf(s);
+    $("hero-art").innerHTML = heroArt(s, sc.pct, !!pauseOf(s));
+    const st = $("score-text"), pz = pauseOf(s);
     if (pz && S.habits.length) {
       $("ring-text").textContent = "⏸";
       st.innerHTML = `<strong>${esc(PAUSE_NAME[pz.reason] || "Paused")} day.</strong> Nothing counts as missed. Tick anything you still manage.`;
     }
-    else if (!S.habits.length) st.textContent = "No habits yet. Open \"Edit my routine\" to add some.";
-    else if (s > t) st.innerHTML = `This day is still ahead. The plan: <strong>${sc.due} steps</strong>.`;
+    else if (!S.habits.length) st.innerHTML = `No habits yet. Open <strong>Progress → Edit my routine</strong> to add yours.`;
+    else if (s > t) st.innerHTML = `This day is still ahead. The plan: <strong>${plural(sc.due, "step", "steps")}</strong>.`;
     else if (!sc.due) st.textContent = "Nothing scheduled for this day.";
-    else if (sc.done === sc.due) st.innerHTML = `<strong>All ${sc.due} steps done.</strong> Nice work.`;
+    else if (sc.done === sc.due) st.innerHTML = `<strong>All ${sc.due} steps done.</strong> That's a full vote for stronger hair.`;
     else st.innerHTML = `<strong>${sc.done} of ${sc.due}</strong> steps done. Busy day? Do the small version of each habit. It still counts.`;
     renderBanner();
     renderPausebar();
     if (s === t) {
+      const ban = $("banner");
+      const ri = rollerInfo();
+      if (ri && !ri.unset && (ri.due || (rollerScheduled(s) && ri.left === 1))) {
+        const msg = ri.due ? "Derma roller: this one is done (" + plural(ri.uses, "use", "uses") + "). Use a new roller at your next session, then tap \"I started a new roller\" in Progress."
+          : "Derma roller: today is the last session with this roller. Have a new one ready for next time.";
+        ban.insertAdjacentHTML("beforeend", `<p class="notice${ri.due ? "" : " calm"}">${esc(msg)}</p>`);
+      }
+      const hcr = haircutReminder(true);
+      if (hcr) ban.insertAdjacentHTML("beforeend", `<p class="notice${hcr[0] === "calm" ? " calm" : ""}">${esc(hcr[1])}</p>`);
       const warn = scalpReport().tips.find(x => x[0] === "warn");
-      if (warn) $("banner").insertAdjacentHTML("beforeend", `<p class="notice">${esc(warn[1])}</p>`);
+      if (warn) ban.insertAdjacentHTML("beforeend", `<p class="notice">${esc(warn[1])}</p>`);
     }
 
     let html = "";
@@ -582,7 +1067,9 @@ textarea { width: 100%; min-height: 70px; resize: vertical; padding: 10px; borde
     for (const [pid, pname, pwin] of PARTS) {
       const its = all.filter(it => it.part === pid).map(it => [it, status(it, s)]).filter(([, x]) => x !== "off");
       if (!its.length) continue;
-      html += `<div class="part"><div class="part-head"><h3>${pname}</h3><span class="label num">${pwin}</span></div>`;
+      const pDue = its.filter(([, x]) => x === "due"), pDone = pDue.filter(([it]) => isDone(s, it.id)).length;
+      const count = pDue.length ? `<span class="count${pDone === pDue.length ? " all" : ""}" aria-label="${pDone} of ${pDue.length} done">${pDone}/${pDue.length}</span>` : "";
+      html += `<section class="part" aria-label="${pname}"><div class="part-head"><h3>${pname}</h3><span class="part-meta"><span>${pwin}</span>${count}</span></div>`;
       for (const [it, x] of its) {
         const c = `var(--${esc(it.h.color)})`;
         if (x === "rest") {
@@ -604,7 +1091,7 @@ textarea { width: 100%; min-height: 70px; resize: vertical; padding: 10px; borde
           html += `<label class="rolltime" for="rolltime">Finished at <input type="time" id="rolltime" value="${ok ? hhmm(ra) : ""}"> · scalp rest until ${ok ? DAYS[(ra.getDay() + 1) % 7].slice(0, 3) + " " + hhmm(ra) : "tomorrow night"}</label>`;
         }
       }
-      html += `</div>`;
+      html += `</section>`;
     }
     $("parts").innerHTML = html || (S.habits.length ? `<p class="notice calm">No routine steps on this day.</p>` : "");
 
@@ -628,7 +1115,7 @@ textarea { width: 100%; min-height: 70px; resize: vertical; padding: 10px; borde
   function renderBanner() {
     const el = $("banner");
     const keys = Object.keys(S.days).sort();
-    if (!keys.length) { el.innerHTML = `<p class="notice calm">Nothing logged yet. Tap a step as soon as you've done it. It's saved on this device right away.</p>`; return; }
+    if (!keys.length) { el.innerHTML = S.habits.length ? `<p class="notice calm">Nothing logged yet. Tap a step as soon as you've done it. It's saved on this device right away.</p>` : ""; return; }
     const first = keys[0], t = S.today, y1 = add(t, -1), y2 = add(t, -2);
     const twice = [], once = [];
     for (const h of S.habits) {
@@ -637,7 +1124,8 @@ textarea { width: 100%; min-height: 70px; resize: vertical; padding: 10px; borde
       const mA = a && a.due && !a.any, mB = b && b.due && !b.any;
       if (mA && mB) twice.push(h.name); else if (mA) once.push(h.name);
     }
-    if (twice.length) el.innerHTML = `<p class="notice"><strong>Missed twice in a row: ${esc(twice.join(", "))}.</strong> Do the small version today, and if it keeps slipping, change when you do it.</p>`;
+    if (S.view !== t) el.innerHTML = "";
+    else if (twice.length) el.innerHTML = `<p class="notice"><strong>Missed twice in a row: ${esc(twice.join(", "))}.</strong> Do the small version today, and if it keeps slipping, change when you do it.</p>`;
     else if (once.length) el.innerHTML = `<p class="notice">Yesterday you missed ${esc(once.join(", "))}. That's fine once. Today is the day that matters: never miss twice.</p>`;
     else el.innerHTML = "";
   }
@@ -651,11 +1139,10 @@ textarea { width: 100%; min-height: 70px; resize: vertical; padding: 10px; borde
     $("week-range").textContent = fmtShort(mon) + " – " + fmtShort(days[6]);
     $("weekdays").innerHTML = days.map(s => {
       const sc = score(s);
-      const cls = !counted(s) ? "" : sc.due && sc.done === sc.due ? "full" : sc.done ? "part" : "";
+      const cls = !counted(s) ? "" : sc.due && sc.done === sc.due ? "full" : sc.done ? "some" : "";
       return `<button class="wd ${s === S.view ? "is-view" : ""}" data-day="${s}" aria-label="${esc(fmt(s))}"><span>${DAYS[dow(s)].slice(0, 3)}</span><span class="pip ${cls}">${counted(s) ? Math.round(sc.pct * 100) : ""}</span></button>`;
     }).join("");
     const past = days.filter(counted);
-    // "Selected day" shows only the day picked above; "Whole week" adds up Monday to today.
     const dayMode = S.weekMode !== "week";
     $("mode-day").setAttribute("aria-pressed", String(dayMode));
     $("mode-week").setAttribute("aria-pressed", String(!dayMode));
@@ -679,6 +1166,49 @@ textarea { width: 100%; min-height: 70px; resize: vertical; padding: 10px; borde
       : dow(t) === 0 ? "Weekly review: which habit felt hard? Make it smaller or move it to a better time instead of relying on willpower."
       : past.length >= 3 && weakest && weakest[2] / weakest[1] < 0.6 ? weakest[0].name + " is the one slipping. Try tying it to something you already do every day."
       : "Aim for most days, not perfect days. A 90% week beats an unbroken streak.";
+
+    // Summary pill on Today: weekly score, next photos, a haircut that's close. Tap opens Progress.
+    let wDue = 0, wDone = 0;
+    past.forEach(s => { const r = score(s); wDue += r.due; wDone += r.done; });
+    const bits = [];
+    if (wDue) bits.push(`This week <b>${Math.round(wDone / wDue * 100)}%</b>`);
+    const pdates = S.photos.map(p => p.date).filter(Boolean).sort();
+    if (pdates.length) bits.push(`Next photos <b>${esc(fmtShort(add(pdates[pdates.length - 1], 28)))}</b>`);
+    const hc = haircutInfo();
+    if (hc && hc.away <= 7) bits.push(`Haircut <b>${esc(hc.away < 0 ? "overdue" : fmtShort(hc.next))}</b>`);
+    $("summary-line").innerHTML = bits.length ? `<span>${bits.join(" · ")}</span><span aria-hidden="true">Progress ›</span>` : "";
+  }
+
+  // ---------- render: milestones ----------
+  function renderTimeline() {
+    const el = $("timeline"), list = [];
+    // One "Started" line per start date, so a routine that began on one day doesn't flood the list.
+    const byStart = {};
+    S.habits.filter(h => h.start && !h.roller).forEach(h => (byStart[h.start] = byStart[h.start] || []).push(h));
+    Object.entries(byStart).forEach(([d, hs]) => {
+      const names = [...new Set(hs.map(h => h.name))];
+      const label = names.length <= 3 ? names.join(", ") : names.slice(0, 3).join(", ") + " and " + (names.length - 3) + " more";
+      list.push([d, "Started " + label, "", "--" + hs[0].color]);
+    });
+    const rh = rollerHabits().find(h => h.start);
+    if (rh) { let r = rh.start, guard = 0; while (!rh.days[dow(r)] && guard++ < 7) r = add(r, 1); list.push([r, "First derma roller session", "", "--roller"]); }
+    const ri = rollerInfo();
+    if (ri && !ri.unset) list.push([ri.replaceBy, "Replace the derma roller", "After 4 uses or 4 weeks, whichever comes first", "--roller"]);
+    const hc = haircutInfo();
+    if (hc) list.push([hc.next, "Next haircut", "Every " + plural(hcWeeks(), "week", "weeks") + ", so there's no need to hide it under a hat", "--haircut"]);
+    const st = journeyStart();
+    if (st) {
+      list.push([add(st, 28), "First progress photo comparison", "Same spot and light as day 1", "--brown"]);
+      list.push([add(st, 91), "3-month check", "Compare photos. Not improving? Book a dermatologist.", "--accent-text"]);
+      list.push([add(st, 182), "6-month review", "Decide what stays, what changes", "--accent-text"]);
+    }
+    if (!list.length) { el.innerHTML = `<li><span class="node"></span><div><b>Add your routine</b><small>Milestones appear once your habits have start dates.</small></div></li>`; return; }
+    list.sort((a, b) => a[0] < b[0] ? -1 : 1);
+    el.innerHTML = list.map(([d, title, sub, c]) => {
+      const away = diff(S.today, d);
+      const rel = d === S.today ? "today" : away > 0 ? "in " + plural(away, "day", "days") : plural(-away, "day", "days") + " ago";
+      return `<li class="${d <= S.today ? "past" : ""}" style="--c:var(${esc(c)})"><span class="node"></span><div><span class="when">${esc(fmt(d))} · ${rel}</span><br><b>${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</div></li>`;
+    }).join("");
   }
 
   // ---------- render: stress vs shedding ----------
@@ -692,7 +1222,7 @@ textarea { width: 100%; min-height: 70px; resize: vertical; padding: 10px; borde
   function renderStress() {
     const el = $("insight"), keys = Object.keys(S.days).sort();
     const stressDays = keys.filter(k => S.days[k].stress), both = keys.filter(k => S.days[k].stress && S.days[k].shed);
-    $("st-count").textContent = stressDays.length ? stressDays.length + (stressDays.length === 1 ? " day rated" : " days rated") : "";
+    $("st-count").textContent = stressDays.length ? plural(stressDays.length, "day rated", "days rated") : "";
     if (!stressDays.length) { el.innerHTML = `<p class="small muted">Rate your stress each day next to shedding. After 2 weeks you'll see if shedding goes up on stressful days. After about 3 months you'll see if it follows stressful periods 2–3 months later, which is how stress-related hair loss usually works.</p>`; return; }
     let html = "";
     const weeks = {};
@@ -714,7 +1244,7 @@ textarea { width: 100%; min-height: 70px; resize: vertical; padding: 10px; borde
       const stV = wk.map(m => { const a = avg(weeks[m].st); return a == null ? null : (a - 1) / 2; });
       const shV = wk.map(m => { const a = avg(weeks[m].sh); return a == null ? null : (a - 1) / 4; });
       let g = [0, .5, 1].map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"></line>`).join("");
-      g += `<text x="${L}" y="${H - 6}" font-size="10" fill="var(--muted)" font-family="Hanken Grotesk, sans-serif">${esc(fmtShort(wk[0]))}</text><text x="${W - R}" y="${H - 6}" font-size="10" fill="var(--muted)" text-anchor="end" font-family="Hanken Grotesk, sans-serif">${esc(fmtShort(wk[wk.length - 1]))}</text>`;
+      g += `<text x="${L}" y="${H - 6}" font-size="10" fill="var(--muted)" font-family="Urbanist, sans-serif">${esc(fmtShort(wk[0]))}</text><text x="${W - R}" y="${H - 6}" font-size="10" fill="var(--muted)" text-anchor="end" font-family="Urbanist, sans-serif">${esc(fmtShort(wk[wk.length - 1]))}</text>`;
       html += `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Weekly average stress and shedding">${g}${line(stV, "--stress")}${line(shV, "--shed")}</svg>`;
       html += `<div class="keyrow"><span style="--c:var(--stress)">Stress (weekly average)</span><span style="--c:var(--shed)">Shedding (weekly average)</span></div>`;
     }
@@ -729,8 +1259,8 @@ textarea { width: 100%; min-height: 70px; resize: vertical; padding: 10px; borde
     const pairs = [];
     keys.forEach(k => {
       const d = S.days[k]; if (!d.shed) return;
-      const past = []; for (let i = 60; i <= 90; i++) { const p = S.days[add(k, -i)]; if (p && p.stress) past.push(p.stress); }
-      if (past.length >= 10) pairs.push([avg(past), d.shed]);
+      const pst = []; for (let i = 60; i <= 90; i++) { const p = S.days[add(k, -i)]; if (p && p.stress) pst.push(p.stress); }
+      if (pst.length >= 10) pairs.push([avg(pst), d.shed]);
     });
     if (pairs.length >= 20) {
       const calm = pairs.filter(p => p[0] < 1.5).map(p => p[1]), tense = pairs.filter(p => p[0] >= 2).map(p => p[1]);
@@ -766,7 +1296,7 @@ textarea { width: 100%; min-height: 70px; resize: vertical; padding: 10px; borde
       <label for="pz-reason">Reason<select id="pz-reason"><option value="sick">Sick</option><option value="travel">Travel</option><option value="other">Other</option></select></label>
       <label for="pz-from">From<input type="date" id="pz-from" value="${s}"></label>
       <label for="pz-to">To<input type="date" id="pz-to" value="${s}"></label>
-      <button class="btn" data-pause-save="1">Save pause</button>
+      <button class="btn primary" data-pause-save="1">Save pause</button>
       <button class="btn" data-pause-cancel="1">Cancel</button>
       <span class="small muted" id="pz-state"></span></div>`;
   }
@@ -785,7 +1315,6 @@ textarea { width: 100%; min-height: 70px; resize: vertical; padding: 10px; borde
   }
 
   // ---------- render: scalp health ----------
-  // Looks at the last 7 / 14 / 30 days of logged reactions and suggests a change when a pattern repeats.
   function scalpReport() {
     const t = S.today;
     const win = n => Array.from({ length: n }, (_, i) => add(t, -i));
@@ -802,18 +1331,18 @@ textarea { width: 100%; min-height: 70px; resize: vertical; padding: 10px; borde
     if (severe2 || maxRun >= 3) tips.push(["warn", "Your scalp has reacted " + (severe2 ? "with burning or bumps two days in a row" : maxRun + " days in a row") + ". Pause the derma roller and anything that stings until it settles. If it isn't better within a week, or you notice swelling, pus or spreading redness, see a dermatologist."]);
     if (other7.length >= 3) tips.push(["tip", "Reactions on " + other7.length + " of the last 7 days that aren't linked to rolling. Try leaving out one of your scalp products (for example a midday application) for a week and see if your scalp calms down."]);
     if (roll30.length >= 2 && roll30.length >= react30.length * 0.6) tips.push(["tip", "Most reactions show up within a day of the derma roller. Make sure the roller is fully disinfected and dry, roll with lighter pressure, and replace it if the needles look dull or bent. Mild redness for a few hours after rolling is normal."]);
-    if (!tips.length) tips.push(["ok", react7.length ? react7.length + (react7.length === 1 ? " day" : " days") + " with a reaction in the last week. Nothing that needs a change yet. Keep logging." : "No reactions in the last week. Your scalp is handling the routine well."]);
+    if (!tips.length) tips.push(["ok", react7.length ? plural(react7.length, "day", "days") + " with a reaction in the last week. Nothing that needs a change yet. Keep logging." : "No reactions in the last week. Your scalp is handling the routine well."]);
     const counts = REACTIONS.map(([k, name]) => [name, L14.filter(s => reactionsOf(S.days[s]).includes(k)).length]).filter(r => r[1] > 0);
     return { tips, counts };
   }
   function renderScalp() {
     const el = $("scalp-insight");
     const logged = Object.keys(S.days).filter(k => Array.isArray(S.days[k].scalp) && S.days[k].scalp.length);
-    $("sc-count").textContent = logged.length ? logged.length + (logged.length === 1 ? " day logged" : " days logged") : "";
+    $("sc-count").textContent = logged.length ? plural(logged.length, "day logged", "days logged") : "";
     if (!logged.length) { el.innerHTML = `<p class="small muted">Each day, tap how your scalp feels, including "None". If itching, redness or burning keeps coming back, this panel shows whether it looks linked to your scalp products or the derma roller, and what to try.</p>`; return; }
     const r = scalpReport();
     let html = `<div class="tips">` + r.tips.map(([kind, text]) => `<p class="notice${kind === "ok" ? " calm" : ""}">${esc(text)}</p>`).join("") + `</div>`;
-    if (r.counts.length) html += `<span class="label">Last 14 days</span><div class="bars">` + r.counts.map(([name, n]) => `<div class="bar" style="--c:var(--red)"><span>${esc(name)}</span><span class="track"><span class="fill" style="width:${Math.round(n / 14 * 100)}%"></span></span><span class="n">${n} ${n === 1 ? "day" : "days"}</span></div>`).join("") + `</div>`;
+    if (r.counts.length) html += `<span class="label">Last 14 days</span><div class="bars">` + r.counts.map(([name, n]) => `<div class="bar" style="--c:var(--red)"><span>${esc(name)}</span><span class="track"><span class="fill" style="width:${Math.round(n / 14 * 100)}%"></span></span><span class="n">${plural(n, "day", "days")}</span></div>`).join("") + `</div>`;
     html += `<p class="small muted">This is a pattern spotter, not a diagnosis. Mild redness right after rolling is expected.</p>`;
     el.innerHTML = html;
   }
@@ -829,17 +1358,17 @@ textarea { width: 100%; min-height: 70px; resize: vertical; padding: 10px; borde
     if (!S.photos.length) { el.innerHTML = `<p class="small muted">No photos yet. Take your first set today (hairline, crown, top, sides), then every 4 weeks.</p>`; return; }
     const dates = S.photos.map(p => p.date).sort(), last = dates[dates.length - 1], next = add(last, 28), away = diff(S.today, next);
     const n = document.createElement("p"); n.className = "notice calm";
-    n.textContent = "Next photo day: " + fmt(next) + (away > 0 ? " (in " + away + " days)" : away === 0 ? " (today)" : " (due now)") + ". Take every area again in the same spot and light.";
+    n.textContent = "Next photo day: " + fmt(next) + (away > 0 ? " (in " + plural(away, "day", "days") + ")" : away === 0 ? " (today)" : " (due now)") + ". Take every area again in the same spot and light.";
     el.append(n);
     const order = ["Hairline", "Crown", "Top", "Sides"];
     const areas = [...new Set([...order, ...S.photos.map(p => p.area || "Other")])];
     const fig = (p, label) => {
       const f = document.createElement("figure"); f.className = "photo";
       const img = document.createElement("img"); img.alt = (p.area || "Scalp") + " photo, " + fmt(p.date); img.src = photoUrl(p);
-      const cap = document.createElement("figcaption"); cap.className = "row"; cap.style.justifyContent = "space-between";
+      const c = document.createElement("figcaption");
       const t = document.createElement("span"); t.textContent = label + " · " + fmtShort(p.date);
-      const del = document.createElement("button"); del.className = "btn danger"; del.style.padding = "2px 8px"; del.style.fontSize = ".72rem"; del.textContent = "Delete"; del.dataset.delPhoto = p.id;
-      cap.append(t, del); f.append(img, cap); return f;
+      const del = document.createElement("button"); del.className = "btn danger small-btn"; del.textContent = "Delete"; del.dataset.delPhoto = p.id;
+      c.append(t, del); f.append(img, c); return f;
     };
     for (const area of areas) {
       const list = S.photos.filter(p => (p.area || "Other") === area).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : (a.added || 0) - (b.added || 0));
@@ -873,11 +1402,11 @@ textarea { width: 100%; min-height: 70px; resize: vertical; padding: 10px; borde
   }
   function renderBackupInfo() {
     const n = Object.keys(S.days).length;
-    $("bk-info").textContent = n + (n === 1 ? " day saved" : " days saved") + " · " + S.photos.length + (S.photos.length === 1 ? " photo" : " photos");
+    $("bk-info").textContent = plural(n, "day saved", "days saved") + " · " + plural(S.photos.length, "photo", "photos");
     const nudge = $("backup-nudge");
     const age = S.lastBackup ? diff(S.lastBackup, S.today) : null;
     if (n >= 3 && (age === null || age >= 14)) {
-      nudge.innerHTML = `<p class="notice">${age === null ? "You haven't downloaded a backup yet." : "Your last backup was " + age + " days ago."} Your log lives only on this device. <button class="btn" data-action="backup" style="margin-left:6px">Download backup</button></p>`;
+      nudge.innerHTML = `<p class="notice">${age === null ? "You haven't downloaded a backup yet." : "Your last backup was " + age + " days ago."} Your log lives only on this device. <button class="btn small-btn" data-action="backup" style="margin-left:6px">Download backup</button></p>`;
     } else nudge.innerHTML = "";
   }
 
@@ -889,7 +1418,7 @@ textarea { width: 100%; min-height: 70px; resize: vertical; padding: 10px; borde
       return `<div class="slot"><label><input type="checkbox" data-k="slot-${part}" ${sl ? "checked" : ""}> ${label}</label><input type="text" data-k="win-${part}" value="${esc(sl ? sl.win : DEFAULT_WIN[part])}" aria-label="${label} time window"></div>`;
     };
     el.innerHTML = `
-      <div class="habit-top" style="--c:var(--${esc(h.color)})"><span class="sw"></span><input type="text" data-k="name" value="${esc(h.name)}" aria-label="Habit name" placeholder="Habit name"><button class="btn danger" data-remove="1">Remove</button></div>
+      <div class="habit-top" style="--c:var(--${esc(h.color)})"><span class="sw"></span><input type="text" data-k="name" value="${esc(h.name)}" aria-label="Habit name" placeholder="Habit name"><button class="btn danger small-btn" data-remove="1">Remove</button></div>
       <div class="grid2">
         <label>Note shown under the habit<input type="text" data-k="hint" value="${esc(h.hint || "")}" placeholder="e.g. With breakfast"></label>
         <label>Color<select data-k="color">${COLORS.map(([v, n]) => `<option value="${v}" ${v === h.color ? "selected" : ""}>${n}</option>`).join("")}</select></label>
@@ -921,7 +1450,20 @@ textarea { width: 100%; min-height: 70px; resize: vertical; padding: 10px; borde
 
   function render() {
     S.today = today();
-    renderCounters(); renderStrands(); renderDay(); renderWeek(); renderStress(); renderScalp(); renderPhotos(); renderJournal(); renderBackupInfo();
+    renderCounters(); renderJourney(); renderDay(); renderWeek(); renderTimeline(); renderRoller(); renderHaircut();
+    renderStress(); renderScalp(); renderPhotos(); renderJournal(); renderBackupInfo();
+    if ($("main").dataset.tab === "progress") renderStrands();
+  }
+
+  // Today / Progress tabs.
+  function setTab(tab) {
+    const main = $("main");
+    if (main.dataset.tab === tab) return;
+    main.dataset.tab = tab;
+    $("tab-today").setAttribute("aria-selected", String(tab === "today"));
+    $("tab-progress").setAttribute("aria-selected", String(tab === "progress"));
+    if (tab === "progress") renderStrands(); // the chart measures its width, which is 0 while hidden
+    window.scrollTo({ top: 0 });
   }
 
   // ---------- backup ----------
@@ -933,7 +1475,7 @@ textarea { width: 100%; min-height: 70px; resize: vertical; padding: 10px; borde
       st.textContent = "Preparing…";
       const photos = [];
       for (const p of S.photos) photos.push({ id: p.id, date: p.date, area: p.area, added: p.added || 0, data: await blobToDataUrl(p.blob) });
-      const data = { app: "regrowth-log", version: 1, exported: new Date().toISOString(), habits: S.habits, pauses: S.pauses, days: S.days, photos };
+      const data = { app: "regrowth-log", version: 2, exported: new Date().toISOString(), habits: S.habits, pauses: S.pauses, settings: S.settings, days: S.days, photos };
       const blob = new Blob([JSON.stringify(data)], { type: "application/json" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob); a.download = "regrowth-log-backup-" + S.today + ".json";
@@ -957,6 +1499,7 @@ textarea { width: 100%; min-height: 70px; resize: vertical; padding: 10px; borde
         t.objectStore("days").clear(); t.objectStore("photos").clear();
         t.objectStore("kv").put(data.habits, "habits");
         t.objectStore("kv").put(Array.isArray(data.pauses) ? data.pauses : [], "pauses");
+        t.objectStore("kv").put(data.settings && typeof data.settings === "object" ? data.settings : {}, "settings");
         for (const k in data.days) if (/^\d{4}-\d{2}-\d{2}$/.test(k)) t.objectStore("days").put(data.days[k], k);
         t.oncomplete = res; t.onerror = () => rej(t.error);
       });
@@ -974,6 +1517,8 @@ textarea { width: 100%; min-height: 70px; resize: vertical; padding: 10px; borde
   $("next").onclick = () => { S.view = add(S.view, 1); render(); };
   $("gotoday").onclick = () => { S.view = S.today; render(); };
   document.addEventListener("click", e => {
+    const tb = e.target.closest("button[data-tab]"); // the tabs and the summary pill (not #main, which also has data-tab)
+    if (tb) { setTab(tb.dataset.tab); return; }
     const item = e.target.closest("button.item[data-id]");
     if (item && !item.disabled) {
       const id = item.dataset.id, it = items().find(x => x.id === id);
@@ -986,8 +1531,8 @@ textarea { width: 100%; min-height: 70px; resize: vertical; padding: 10px; borde
       });
       return;
     }
-    const md = e.target.closest(".seg button[data-mode]");
-    if (md) { S.weekMode = md.dataset.mode; renderWeek(); return; }
+    const mdb = e.target.closest(".seg button[data-mode]");
+    if (mdb) { S.weekMode = mdb.dataset.mode; renderWeek(); return; }
     const sh = e.target.closest("button[data-shed]");
     if (sh && !sh.disabled) { const v = +sh.dataset.shed; edit(S.view, d => { d.shed = d.shed === v ? null : v; }); return; }
     if (e.target.closest("[data-pause-open]")) { openPauseForm(); return; }
@@ -1000,6 +1545,12 @@ textarea { width: 100%; min-height: 70px; resize: vertical; padding: 10px; borde
       if (ids.length) edit(S.view, d => { ids.forEach(id => { d.done[id] = true; }); d.minimum = true; });
       return;
     }
+    if (e.target.closest("[data-roller-ask]")) { rollerConfirm = true; renderRoller(); return; }
+    if (e.target.closest("[data-roller-cancel]")) { rollerConfirm = false; renderRoller(); return; }
+    if (e.target.closest("[data-roller-new]")) { startNewRoller(); return; }
+    if (e.target.closest("[data-hc-open]")) { haircutForm = true; renderHaircut(); const i = $("hc-date"); if (i) i.focus(); return; }
+    if (e.target.closest("[data-hc-cancel]")) { haircutForm = false; renderHaircut(); return; }
+    if (e.target.closest("[data-hc-save]")) { saveHaircut(); return; }
     const rb = e.target.closest("button[data-react]");
     if (rb && !rb.disabled) {
       const k = rb.dataset.react;
@@ -1025,7 +1576,11 @@ textarea { width: 100%; min-height: 70px; resize: vertical; padding: 10px; borde
     }
     if (e.target.closest('[data-action="backup"]')) { downloadBackup(); return; }
     const day = e.target.closest("[data-day]");
-    if (day) { S.view = day.dataset.day; render(); if (day.closest("#strands")) $("today").scrollIntoView({ behavior: "smooth", block: "start" }); }
+    if (day) {
+      const fromChart = !!day.closest("#strands"); // check before render() redraws the chart
+      S.view = day.dataset.day; render();
+      if (fromChart) { setTab("today"); $("today").scrollIntoView({ behavior: "smooth", block: "start" }); }
+    }
   });
   document.addEventListener("change", e => {
     if (e.target.id === "rolltime" && e.target.value) {
@@ -1052,7 +1607,7 @@ textarea { width: 100%; min-height: 70px; resize: vertical; padding: 10px; borde
       st.textContent = "Saving…";
       const blob = await shrink(f);
       await photoPut({ id: uid(), date: S.today, area: $("area").value, added: Date.now(), blob });
-      S.photos = await allPhotos(); renderPhotos(); renderBackupInfo();
+      S.photos = await allPhotos(); renderPhotos(); renderBackupInfo(); renderWeek();
       st.textContent = "Added";
     } catch (err) { st.textContent = "Couldn't save that photo. Try another image."; }
     e.target.value = "";
@@ -1070,7 +1625,7 @@ textarea { width: 100%; min-height: 70px; resize: vertical; padding: 10px; borde
   }
   $("backup").onclick = downloadBackup;
   $("restore").addEventListener("change", e => { const f = e.target.files[0]; if (f) restoreBackup(f, $("bk-state")); e.target.value = ""; });
-  $("restore-first").addEventListener("change", e => { const f = e.target.files[0]; if (f) restoreBackup(f, $("routine-state")); e.target.value = ""; });
+  $("restore-first").addEventListener("change", e => { const f = e.target.files[0]; if (f) restoreBackup(f, $("onboard-state")); e.target.value = ""; });
   $("add-habit").onclick = () => {
     const h = { id: uid(), name: "", hint: "", color: "teal", slots: [{ part: "morning", win: DEFAULT_WIN.morning }], days: ALL.slice(), scalp: false, roller: false, start: S.today };
     if (!document.querySelector("#habits .habit")) $("habits").innerHTML = "";
@@ -1081,14 +1636,14 @@ textarea { width: 100%; min-height: 70px; resize: vertical; padding: 10px; borde
     if (list.some(h => !h.slots.length)) { st.textContent = "Each habit needs at least one time of day."; return; }
     if (list.some(h => !h.days.some(Boolean))) { st.textContent = "Each habit needs at least one day."; return; }
     if (list.filter(h => h.roller).length > 1) { st.textContent = "Only one habit can be the derma roller."; return; }
-    S.habits = list; await kvSet("habits", list);
-    st.textContent = "Routine saved."; render(); renderEditor();
+    try { await kvSet("habits", list); S.habits = list; st.textContent = "Routine saved."; render(); renderEditor(); }
+    catch (e) { st.textContent = "Couldn't save on this device. Is storage full or blocked?"; }
   };
-  async function startWith(list) { S.habits = list; await kvSet("habits", list); await load(); }
+  async function startWith(list) { await kvSet("habits", list); await load(); }
   $("use-template").onclick = () => startWith(template(today()));
-  $("use-empty").onclick = async () => { await startWith([]); $("routine-panel").open = true; };
+  $("use-empty").onclick = async () => { await startWith([]); setTab("progress"); $("routine-panel").open = true; $("routine-panel").scrollIntoView({ block: "start" }); };
 
-  let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(renderStrands, 150); });
+  let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if ($("main").dataset.tab === "progress") renderStrands(); }, 150); });
   setInterval(() => { if (today() !== S.today) { const was = S.view === S.today; S.today = today(); if (was) S.view = S.today; render(); } }, 60000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden && today() !== S.today) { S.today = today(); S.view = S.today; render(); } });
 
@@ -1096,7 +1651,8 @@ textarea { width: 100%; min-height: 70px; resize: vertical; padding: 10px; borde
   async function load() {
     const habits = await kvGet("habits");
     if (!habits) { $("onboard").hidden = false; $("app").hidden = true; return; }
-    S.habits = habits; S.pauses = (await kvGet("pauses")) || []; S.days = await allDays(); S.photos = await allPhotos(); S.lastBackup = (await kvGet("lastBackup")) || null;
+    S.habits = habits; S.pauses = (await kvGet("pauses")) || []; S.settings = (await kvGet("settings")) || {};
+    S.days = await allDays(); S.photos = await allPhotos(); S.lastBackup = (await kvGet("lastBackup")) || null;
     $("onboard").hidden = true; $("app").hidden = false;
     render(); renderEditor();
     if (navigator.storage && navigator.storage.persist) {
@@ -1107,7 +1663,7 @@ textarea { width: 100%; min-height: 70px; resize: vertical; padding: 10px; borde
     }
   }
   if (!("indexedDB" in window)) { document.body.innerHTML = "<p style='padding:24px'>This browser can't store data. Try Chrome, Safari, Edge or Firefox, and not a private window.</p>"; return; }
-  load().catch(() => { $("onboard").hidden = false; $("routine-state").textContent = "Storage is blocked in this browser (private window?)."; });
+  load().catch(() => { $("onboard").hidden = false; $("onboard-state").textContent = "Storage is blocked in this browser (private window?)."; });
   if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 })();
 </script>
