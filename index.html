@@ -8,7 +8,12 @@
 <meta name="theme-color" content="#f5f7fa">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon.svg">
+<link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Regrowth">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400..800&display=swap">
@@ -348,6 +353,15 @@ details[open] > summary::before { transform: rotate(90deg); }
   #pausebar { order: 6; } #banner { order: 7; } #parts { order: 8; } .logs { order: 10; }
   #backup-nudge:empty { display: none; }
 }
+/* Medium windows (a tablet, or a desktop app window that isn't full width): keep the one-column
+   layout at a comfortable reading width instead of stretching it. */
+@media (min-width: 700px) and (max-width: 1099px) {
+  .wrap { max-width: 860px; }
+  #today { width: 100%; max-width: 720px; margin: 0 auto; }
+}
+.shortcuts { display: none; }
+@media (min-width: 1100px) and (pointer: fine) { .shortcuts { display: block; } }
+kbd { font: inherit; font-size: .75rem; font-weight: 700; padding: 1px 6px; border-radius: 6px; border: 1px solid var(--line-strong); background: var(--surface); }
 @media (max-width: 560px) {
   .hero-art svg { height: 72px; }
   .path-legend { font-size: .75rem; }
@@ -395,7 +409,7 @@ details[open] > summary::before { transform: rotate(90deg); }
     <h2>Your data stays on this device</h2>
     <ul class="small">
       <li>Nothing is uploaded. There is no account and no server.</li>
-      <li>It works offline. Add it to your home screen to use it like an app.</li>
+      <li>It works offline, on a phone or a computer. <span data-install-tip></span></li>
       <li>Download a backup now and then. Clearing this browser's data would erase your log.</li>
     </ul>
   </section>
@@ -410,6 +424,7 @@ details[open] > summary::before { transform: rotate(90deg); }
     <p class="small muted">The hair regrowth routine: vitamin D3, zinc, rosemary 3× a day, scalp massage 2× a day, shampoo twice a week and a weekly derma roller session with cleaning steps.</p>
     <p class="small muted" id="onboard-state"></p>
   </section>
+  <div class="row" data-install-row hidden><button class="btn" data-install="1">Install app</button><span class="small muted">Opens in its own window, like any other app.</span></div>
 </div>
 
 <div class="wrap" id="app" hidden>
@@ -429,6 +444,7 @@ details[open] > summary::before { transform: rotate(90deg); }
       <h2 class="side-label">Day counters</h2>
       <div class="counters" id="counters"></div>
     </div>
+    <p class="small muted shortcuts">Keyboard: <kbd>←</kbd> <kbd>→</kbd> change day · <kbd>T</kbd> today · <kbd>P</kbd> progress</p>
   </div>
 
   <div class="main" id="main" data-tab="today">
@@ -548,6 +564,12 @@ details[open] > summary::before { transform: rotate(90deg); }
       <section class="panel">
         <h2>Journal</h2>
         <div class="journal" id="journal"></div>
+      </section>
+
+      <section class="panel" id="install-panel">
+        <div class="head"><h2>Use it like an app</h2><span class="label" id="install-where"></span></div>
+        <p class="small muted" data-install-tip></p>
+        <div class="row" data-install-row hidden><button class="btn primary" data-install="1">Install app</button></div>
       </section>
 
       <section class="panel">
@@ -1589,6 +1611,18 @@ details[open] > summary::before { transform: rotate(90deg); }
     }
     if (e.target.matches('#habits [data-k="color"]')) e.target.closest(".habit").querySelector(".habit-top").style.setProperty("--c", "var(--" + e.target.value + ")");
   });
+  // Keyboard shortcuts for computers (ignored while typing in a field or when a modifier key is held).
+  document.addEventListener("keydown", e => {
+    if (e.ctrlKey || e.metaKey || e.altKey || $("app").hidden) return;
+    if (e.target.closest("input, textarea, select, [contenteditable]")) return;
+    const k = e.key;
+    if (k === "ArrowLeft") { S.view = add(S.view, -1); setTab("today"); render(); }
+    else if (k === "ArrowRight") { if (S.view < add(S.today, 7)) { S.view = add(S.view, 1); setTab("today"); render(); } }
+    else if (k === "t" || k === "T") { S.view = S.today; setTab("today"); render(); }
+    else if (k === "p" || k === "P") setTab("progress");
+    else return;
+    e.preventDefault();
+  });
   let noteTimer, noteDay;
   $("note").addEventListener("input", e => {
     const s = S.view, v = e.target.value; noteDay = s;
@@ -1662,6 +1696,41 @@ details[open] > summary::before { transform: rotate(90deg); }
       } catch (_) {}
     }
   }
+  // ---------- install as an app (phone home screen or computer window) ----------
+  // Chrome / Edge (computer and Android) offer a real install prompt; iPhone Safari and Mac Safari need
+  // their own menu steps; Firefox on a computer can't install web apps.
+  const UA = navigator.userAgent;
+  const isIOS = /iphone|ipad|ipod/i.test(UA) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const isAndroid = /android/i.test(UA);
+  const isPhone = isIOS || isAndroid || /mobile/i.test(UA);
+  const isFirefox = /firefox|fxios/i.test(UA);
+  const isMacSafari = !isPhone && /safari/i.test(UA) && !/chrome|chromium|edg|firefox/i.test(UA);
+  const installed = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  let installEvt = null;
+  function installTip() {
+    if (installed()) return "Installed. It opens in its own window from your " + (isPhone ? "home screen." : "Start menu, taskbar or Dock.");
+    if (installEvt) return isPhone ? "Install it to open it from your home screen like any other app." : "Install it to open it in its own window from your Start menu, taskbar or Dock.";
+    if (isIOS) return "To install on iPhone: open this page in Safari, tap the Share button, then Add to Home Screen.";
+    if (isAndroid) return "To install: open the browser menu ⋮ and tap Install app (or Add to Home screen).";
+    if (isMacSafari) return "To install on a Mac: in Safari, choose File → Add to Dock.";
+    if (isFirefox) return "Firefox can't install web apps on a computer. Open this page in Chrome or Edge to install it, or just bookmark it.";
+    return "To install on a computer: in Chrome or Edge, click the install icon at the right end of the address bar, or look for Install in the browser menu. It then opens in its own window.";
+  }
+  function renderInstall() {
+    document.querySelectorAll("[data-install-tip]").forEach(el => { el.textContent = installTip(); });
+    document.querySelectorAll("[data-install-row]").forEach(el => { el.hidden = !installEvt || installed(); });
+    const where = $("install-where"); if (where) where.textContent = installed() ? "Installed" : isPhone ? "Phone" : "Computer";
+  }
+  window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; renderInstall(); });
+  window.addEventListener("appinstalled", () => { installEvt = null; renderInstall(); });
+  document.addEventListener("click", async e => {
+    if (!e.target.closest("[data-install]") || !installEvt) return;
+    const ev = installEvt; installEvt = null;
+    try { await ev.prompt(); await ev.userChoice; } catch (_) {}
+    renderInstall();
+  });
+  renderInstall();
+
   if (!("indexedDB" in window)) { document.body.innerHTML = "<p style='padding:24px'>This browser can't store data. Try Chrome, Safari, Edge or Firefox, and not a private window.</p>"; return; }
   load().catch(() => { $("onboard").hidden = false; $("onboard-state").textContent = "Storage is blocked in this browser (private window?)."; });
   if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
