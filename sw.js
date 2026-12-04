@@ -1,5 +1,5 @@
 // Offline support: the app shell is cached on first visit, so the tracker opens without internet.
-const CACHE = "regrowth-log-v5";
+const CACHE = "regrowth-log-v6";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-maskable-512.png", "./icons/apple-touch-icon.png"];
 
 self.addEventListener("install", e => {
