@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Regrowth Log</title>
 <meta name="description" content="A private, offline habit tracker for a hair regrowth routine. Your data stays on your device.">
-<meta name="theme-color" content="#f5f5f7">
+<meta name="theme-color" content="#f5f3ed">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
@@ -18,41 +18,42 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600;700&display=swap">
 <style>
-/* Regrowth Log (offline app), "Clinical Clean" design, matching the claude.ai tracker (Dec 4, 2026).
-   Swiss minimal, from the ui-ux-pro-max skill: light grey page, white cards with 1px hairline borders, no shadows
-   or gradients, small corners, strict grid. Monochrome with ONE accent, vitality green, kept for progress and
-   completion (done steps, the ring, the journey path). Navigation and buttons stay black and white. Fira Sans,
-   with small uppercase labels above large figures. Layout unchanged: app window with sidebar on a computer,
-   one column on a phone. Light by default, dark only via the toggle. Every text pair passes WCAG AA. */
+/* Regrowth Log (offline app), "Olive" palette on the Clinical Clean structure, matching the claude.ai tracker
+   (Dec 9, 2026). Warm ivory-stone ground (#F5F3ED), off-white cards (#FAF9F7), charcoal text (#2D2D2A), olive (#4B5320)
+   as the primary color for progress, completion and selected states, burnt orange (#D2691E) as the secondary color
+   for highlights only (fills and graphics, never small text; text uses --accent2-text). Flat hairline cards, pill
+   buttons and tabs, Fira Sans. Light by default, dark only via the toggle. Every text pair passes WCAG AA. */
 :root {
   color-scheme: light;
-  --page: #f5f5f7; --bg: #f5f5f7; --surface: #ffffff; --surface-2: #f5f5f7;
-  --ink: #1c1c1e; --muted: #5f6368; --line: #e5e5ea; --line-strong: #c7c7cc;
-  --accent: #047857; --accent-ink: #ffffff; --accent-soft: #e7f5ee; --accent-text: #047857;
-  --done: #ecf7f1; --done-ink: #1c1c1e;
+  --page: #f5f3ed; --bg: #f5f3ed; --surface: #faf9f7; --surface-2: #efece4;
+  --ink: #2d2d2a; --muted: #625f55; --line: #e4e0d5; --line-strong: #c9c3b3;
+  --accent: #4b5320; --accent-ink: #faf9f7; --accent-soft: #e8eada; --accent-text: #4b5320;
+  --accent2: #d2691e; --accent2-ink: #2d2d2a; --accent2-soft: #f6e3d3; --accent2-text: #9c4a12;
+  --done: #eceedf; --done-ink: #2d2d2a;
   /* Habit colors (picked per habit in the routine editor) */
-  --amber: #b9840c; --blue: #2d66a8; --green: #2c8452; --brown: #8f5c2c; --purple: #7150ad;
+  --amber: #b9840c; --blue: #2d66a8; --green: #4b7a2c; --brown: #8f5c2c; --purple: #7150ad;
   --red: #bd3a30; --teal: #1d7472; --pink: #b8437f; --slate: #55659c;
   --shed: #bd3a30; --stress: #55659c; --rest: #7d8981; --haircut: #1d7472; --roller: #bd3a30;
-  --warn-bg: #fff4e0; --warn-ink: #6e4300;
-  --s-autumn: #c0661f; --s-winter: #5d8fc0; --s-spring: #5fa35a; --s-summer: #d9a520;
-  --season-a: #9aa0a6; --season-b: #8fc7b6; --sun: #b9840c;
+  --warn-bg: #f8e9da; --warn-ink: #6b3a10;
+  --s-autumn: #d2691e; --s-winter: #6f8fa8; --s-spring: #7d8a3a; --s-summer: #c99a2e;
+  --season-a: #a8a48f; --season-b: #9aa86a; --sun: #b9840c;
   --shadow: none; --shadow-lg: none;
-  --radius: 12px; --radius-sm: 8px; --tap: 44px;
+  --radius: 14px; --radius-sm: 10px; --tap: 44px;
   --font: "Fira Sans", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
 }
 :root[data-rl-theme="dark"] {
   color-scheme: dark;
-  --page: #000000; --bg: #0d0d0f; --surface: #1c1c1e; --surface-2: #26262a;
-  --ink: #f2f2f7; --muted: #a1a1aa; --line: #2e2e32; --line-strong: #48484a;
-  --accent: #34d399; --accent-ink: #052e1f; --accent-soft: #0f2a1f; --accent-text: #34d399;
-  --done: #10251c; --done-ink: #f2f2f7;
-  --amber: #f0b93a; --blue: #6aa3e6; --green: #5cc78a; --brown: #d29a63; --purple: #a888e6;
+  --page: #161712; --bg: #1b1c17; --surface: #24261e; --surface-2: #2d2f26;
+  --ink: #f5f3ed; --muted: #b9b6a8; --line: #383a2f; --line-strong: #4e5142;
+  --accent: #b3bd73; --accent-ink: #1b1c17; --accent-soft: #343a22; --accent-text: #c2cb85;
+  --accent2: #e38a4c; --accent2-ink: #1b1c17; --accent2-soft: #3d2a1c; --accent2-text: #ec9d66;
+  --done: #2c3121; --done-ink: #f5f3ed;
+  --amber: #f0b93a; --blue: #6aa3e6; --green: #9cc76b; --brown: #d29a63; --purple: #a888e6;
   --red: #f06b5f; --teal: #5cc7c0; --pink: #e88ab8; --slate: #8f9de0;
   --shed: #f06b5f; --stress: #8f9de0; --rest: #6f7a74; --haircut: #5cc7c0; --roller: #f06b5f;
-  --warn-bg: #33270f; --warn-ink: #f4c977;
-  --s-autumn: #e8873e; --s-winter: #7fb0e0; --s-spring: #7fcf78; --s-summer: #ecc24f;
-  --season-a: #636366; --season-b: #5d9c8b; --sun: #f0b93a;
+  --warn-bg: #3a2a18; --warn-ink: #f2c48f;
+  --s-autumn: #e38a4c; --s-winter: #8fb0c8; --s-spring: #a9b46a; --s-summer: #e0b85a;
+  --season-a: #5d5c50; --season-b: #6f7d45; --sun: #f0b93a;
   --shadow: none; --shadow-lg: none;
 }
 @media (pointer: fine) { :root { --tap: 36px; } }
@@ -494,6 +495,32 @@ h2 { font-size: 1.0625rem; font-weight: 600; }
 }
 @media (max-width: 560px) { #day-title { font-size: 1.45rem; } }
 
+
+/* ---------- Olive palette accents (after Clinical Clean; same layout) ---------- */
+/* Pills like the reference: buttons, tabs, chips, segmented controls, day toggles */
+.btn, .chip, .iconbtn, .seg, .seg button, .summary-line, .tabs, .tabs button, .dayset button, #gotoday { border-radius: 999px; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 85%, var(--ink)); }
+.btn:hover:not(:disabled), .iconbtn:hover:not(:disabled) { border-color: var(--accent); }
+.tabs button[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); }
+#gotoday { border-color: var(--accent); color: var(--accent-text); }
+#gotoday:hover:not(:disabled) { background: var(--accent); color: var(--accent-ink); }
+.chip[aria-pressed="true"] { border-color: var(--accent); }
+.dayset button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.habit .slot input[type="checkbox"], .checks input[type="checkbox"] { accent-color: var(--accent); }
+.logo { background: var(--accent); border-radius: 10px; }
+/* Secondary orange: highlights only (fills and graphics, never small text) */
+.summary-line b { color: var(--accent2-text); }
+.path-now { background: var(--accent2); }
+.path-now svg { stroke: var(--accent2-ink); }
+.wd.is-view { border-color: var(--accent2); }
+@media (min-width: 1100px) {
+  .tabs button[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); }
+  .tabs button:hover { background: var(--surface-2); }
+  .wrap { border-radius: 20px; }
+  .side { border-radius: 20px 0 0 20px; }
+}
+
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
@@ -723,7 +750,7 @@ h2 { font-size: 1.0625rem; font-weight: 600; }
     b.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
     b.title = b.getAttribute("aria-label");
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.content = dark ? "#0d0d0f" : "#f5f5f7";
+    if (meta) meta.content = dark ? "#1b1c17" : "#f5f3ed";
   }
   let savedTheme = "light";
   try { savedTheme = localStorage.getItem("rl-theme") === "dark" ? "dark" : "light"; } catch (_) {}
