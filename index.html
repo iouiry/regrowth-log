@@ -521,6 +521,22 @@ h2 { font-size: 1.0625rem; font-weight: 600; }
   .side { border-radius: 20px 0 0 20px; }
 }
 
+
+/* ---------- UX polish (Dec 10, 2026; from the ui-ux-pro-max checklist, same as the claude.ai tracker) ---------- */
+/* Large text (browser zoom / bigger system text): these rows wrap instead of widening the page. */
+.path-legend { flex-wrap: wrap; row-gap: 2px; }
+.day-nav { flex-wrap: wrap; row-gap: 8px; }
+/* Touch targets: every control at least 44px (--tap) on touch screens. */
+.seg button { min-height: var(--tap); }
+.filebtn input { inset: -1px; }
+/* Pressed feedback on every tappable control, without moving anything (no layout shift). */
+.btn, .chip, .iconbtn, .scale button, .wd, .seg button, .tabs button, .summary-line, .dayset button { transition: background-color .15s ease, border-color .15s ease, color .15s ease, filter .12s ease; }
+.btn:active:not(:disabled), .chip:active:not(:disabled), .iconbtn:active:not(:disabled), .scale button:active:not(:disabled),
+.wd:active, .seg button:active, .tabs button:active, .summary-line:active, .dayset button:active { filter: brightness(.93); }
+:root[data-rl-theme="dark"] :is(.btn, .chip, .iconbtn, .scale button, .wd, .seg button, .tabs button, .summary-line, .dayset button):active:not(:disabled) { filter: brightness(1.18); }
+/* Sticky tabs on phones: keep focused or scrolled-to items clear of them. */
+@media (max-width: 1099px) { html { scroll-padding-top: 84px; } }
+
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
